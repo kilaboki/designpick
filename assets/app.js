@@ -48,12 +48,13 @@
       "sum.tryPreset": "试试示例组合", "sum.notSelected": "$l 未选", "sum.nItems": "$n 项", "sum.clearAll": "× 清除全部",
       "sum.colorFollow": "配色 跟随风格 $c", "sum.colorNone": "配色方案 未选", "sum.colorOverride": "配色 覆写为 $c", "sum.clearOverride": "× 清除覆写",
       "badge.override": "可选覆写",
-      "chip.hide": "隐藏 $p 内容包", "chip.show": "恢复 $p 内容包",
-      "sum.hidden": "$n 个内容包已隐藏 · 管理",
-      "hid.title": "已隐藏的内容包", "hid.hint": "隐藏只影响面板展示，已选中的内容仍会保留并参与导出。",
+      "card.hide": "隐藏卡片「$n」", "card.unhide": "取消隐藏",
+      "sum.hidden": "已隐藏 $n 项 · 管理",
+      "hid.title": "已隐藏的项目", "hid.hint": "隐藏只影响面板展示，已选中的内容仍会保留并参与导出。",
       "hid.restore": "恢复", "hid.all": "全部恢复",
       "sec.allHidden": "本组内容已全部隐藏——点顶栏「管理」恢复。", "sec.hiddenCount": "已隐藏 $h 项",
-      "cat.exclusive": "$n 选 1 · 互斥", "cat.none": "未选",
+      "cat.exclusive": "$n 选 1 · 互斥", "cat.none": "未选", "cat.whole": "全组仅选 1",
+      "seg.live": "实时演示 · 同一组件渲染", "seg.other": "其他",
       "card.replaceable": "可替换", "card.replaceTip": "选择将替换「$c」",
       "tag.datatype": "数据型 · 无实时演示",
       "tag.datatypeTip": "该风格来自研究数据集：含 AI prompt 关键词、CSS 技术要点与实现清单，详情与导出照常可用；仅无内联 CSS 实时演示。",
@@ -123,12 +124,13 @@
       "sum.tryPreset": "Try an example combo", "sum.notSelected": "$l: none", "sum.nItems": "$n items", "sum.clearAll": "× Clear all",
       "sum.colorFollow": "Colors: follow $c", "sum.colorNone": "Colors: none", "sum.colorOverride": "Colors: override $c", "sum.clearOverride": "× Clear override",
       "badge.override": "optional override",
-      "chip.hide": "Hide pack $p", "chip.show": "Restore pack $p",
-      "sum.hidden": "$n packs hidden · Manage",
-      "hid.title": "Hidden content packs", "hid.hint": "Hiding only affects the panel; selected items stay selected and keep exporting.",
+      "card.hide": "Hide card \"$n\"", "card.unhide": "Unhide",
+      "sum.hidden": "$n items hidden · Manage",
+      "hid.title": "Hidden items", "hid.hint": "Hiding only affects the panel; selected items stay selected and keep exporting.",
       "hid.restore": "Restore", "hid.all": "Restore all",
       "sec.allHidden": "Everything in this group is hidden — restore it from Manage in the top bar.", "sec.hiddenCount": "$h hidden",
-      "cat.exclusive": "1 of $n · exclusive", "cat.none": "none",
+      "cat.exclusive": "1 of $n · exclusive", "cat.none": "none", "cat.whole": "1 pick across the whole group",
+      "seg.live": "Live demos · same component set", "seg.other": "Other",
       "card.replaceable": "replaceable", "card.replaceTip": "Selecting replaces \"$c\"",
       "tag.datatype": "data-only · no live preview",
       "tag.datatypeTip": "This style comes from a research dataset: AI prompt keywords, CSS notes and a checklist — details and export work; only the live CSS demo is absent.",
@@ -175,38 +177,44 @@
 
   const groups = [];
   const filters = {};
-  const HID_KEY = "designpick.hidden";
-  let hiddenPacks = new Set();
-  try { hiddenPacks = new Set(JSON.parse(localStorage.getItem(HID_KEY)) || []); } catch (e) { hiddenPacks = new Set(); }
-  function persistHidden() { try { localStorage.setItem(HID_KEY, JSON.stringify([...hiddenPacks])); } catch (e) {} }
-  function toggleHiddenPack(pid) {
-    hiddenPacks.has(pid) ? hiddenPacks.delete(pid) : hiddenPacks.add(pid);
+  const HID_KEY = "designpick.hiddenCards";
+  let hiddenCards = new Set();
+  try { hiddenCards = new Set(JSON.parse(localStorage.getItem(HID_KEY)) || []); } catch (e) { hiddenCards = new Set(); }
+  try { localStorage.removeItem("designpick.hidden"); } catch (e) {}
+  function persistHidden() { try { localStorage.setItem(HID_KEY, JSON.stringify([...hiddenCards])); } catch (e) {} }
+  function toggleHiddenCard(id) {
+    hiddenCards.has(id) ? hiddenCards.delete(id) : hiddenCards.add(id);
     persistHidden();
     refreshHiddenUI();
   }
   function refreshHiddenUI() {
     for (const grp of groups) {
-      grp.sec.querySelectorAll(".dp-packwrap").forEach(wp => {
-        const pid = wp.querySelector(".dp-packchip").dataset.pack;
-        const hid = hiddenPacks.has(pid);
-        wp.querySelector(".dp-packchip").classList.toggle("is-hidden", hid);
-        const eye = wp.querySelector(".dp-eye");
-        eye.innerHTML = hid ? IC.eyeoff : IC.eye;
-        eye.title = fmt(hid ? "chip.show" : "chip.hide", { p: packShort(pid) });
-        eye.setAttribute("aria-label", eye.title);
-      });
+      for (const c of grp.cards) {
+        const hid = hiddenCards.has(c.it.id);
+        const eye = c.el.querySelector(".dp-eye-card");
+        if (eye) eye.innerHTML = hid ? IC.eyeoff : IC.eye;
+      }
       applyFilter(grp.def.name);
     }
     renderSummary();
     renderCombo();
   }
+  function findHidden(id) {
+    for (const d of DP.groups()) { const it = DP.item(d.name, id); if (it) return { gname: d.name, def: d, it }; }
+    return null;
+  }
+  function cardMark(it) {
+    if (it.samples && it.samples[0]) return '<span class="dp-hid-mark">' + it.samples[0].svg + "</span>";
+    const hx = (it.palette || []).map(x => x.hex)[0] || hexes(Object.values(it.tokens || {}).join(" "))[0] || String((it.tokens || {})["--accent"] || "").split(" ")[0];
+    return '<span class="dp-hid-mark" style="background:' + esc(hx || "var(--dp-surface2)") + '"></span>';
+  }
   function hiddenSelNote() {
     const names = [];
-    const st = DP.getSelected("style"); if (st && hiddenPacks.has(st._pack)) names.push(z(st, "name"));
-    const ic = DP.getSelected("icon"); if (ic && hiddenPacks.has(ic._pack)) names.push(z(ic, "name"));
-    const ty = DP.getSelected("typography"); if (ty && hiddenPacks.has(ty._pack)) names.push(z(ty, "name"));
-    const co = DP.getSelected("color"); if (co && hiddenPacks.has(co._pack)) names.push(z(co, "name"));
-    Object.values(DP.getSelected("motion")).forEach(m => { if (m && hiddenPacks.has(m._pack)) names.push(z(m, "name")); });
+    const st = DP.getSelected("style"); if (st && hiddenCards.has(st.id)) names.push(z(st, "name"));
+    const ic = DP.getSelected("icon"); if (ic && hiddenCards.has(ic.id)) names.push(z(ic, "name"));
+    const ty = DP.getSelected("typography"); if (ty && hiddenCards.has(ty.id)) names.push(z(ty, "name"));
+    const co = DP.getSelected("color"); if (co && hiddenCards.has(co.id)) names.push(z(co, "name"));
+    Object.values(DP.getSelected("motion")).forEach(m => { if (m && hiddenCards.has(m.id)) names.push(z(m, "name")); });
     return names.length ? fmt("hidden.note", { n: names.join(" / ") }) : "";
   }
   let current = null;
@@ -581,6 +589,13 @@
       }
       card.appendChild(pv);
     }
+    const eye = document.createElement("button");
+    eye.type = "button"; eye.className = "dp-eye-card";
+    eye.innerHTML = hiddenCards.has(it.id) ? IC.eyeoff : IC.eye;
+    const et = fmt("card.hide", { n: z(it, "name") });
+    eye.title = et; eye.setAttribute("aria-label", et);
+    eye.addEventListener("click", e => { e.stopPropagation(); toggleHiddenCard(it.id); });
+    card.appendChild(eye);
     const chk = document.createElement("button");
     chk.type = "button"; chk.className = "dp-check"; chk.title = ui("btn.choose") + " / " + ui("btn.unchoose");
     chk.setAttribute("aria-label", fmt("aria.pick", { n: z(it, "name") }));
@@ -602,6 +617,7 @@
         if (g === "motion") openMotionLab(g, it); else openDrawer(g, it);
       }
     });
+    it._el = card;
     const entry = { g, it, el: card, hay: hay(it) };
     const mv = card.querySelector(".dp-mv");
     if (mv) entry._stop = () => mv._stop && mv._stop();
@@ -678,12 +694,7 @@
       (gname === "color" ? '<span class="dp-badge dp-badge-accent">' + esc(ui("badge.override")) + "</span>" : "") +
       '<span class="dp-sec-desc">' + esc(secDesc(def)) + "</span></div>" +
       '<div class="dp-sec-tools"><input class="dp-search" type="search" placeholder="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '" aria-label="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '">' +
-      Object.keys(byPack).map(pid => {
-        const hid = hiddenPacks.has(pid);
-        const t = fmt(hid ? "chip.show" : "chip.hide", { p: packShort(pid) });
-        return '<span class="dp-packwrap"><button type="button" class="dp-packchip' + (hid ? " is-hidden" : "") + '" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] +
-          '</button><button type="button" class="dp-eye" data-pack="' + esc(pid) + '" title="' + esc(t) + '" aria-label="' + esc(t) + '">' + (hid ? IC.eyeoff : IC.eye) + "</button></span>";
-      }).join("") +
+      Object.keys(byPack).map(pid => '<button type="button" class="dp-packchip" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] + "</button>").join("") +
       '<span class="dp-count" data-count></span></div>';
     const inp = sec.querySelector(".dp-search");
     let deb = 0;
@@ -698,7 +709,6 @@
       ch.setAttribute("aria-pressed", String(set.has(pid)));
       applyFilter(gname);
     }));
-    sec.querySelectorAll(".dp-eye").forEach(e2 => e2.addEventListener("click", () => toggleHiddenPack(e2.dataset.pack)));
     const grid = document.createElement("div");
     grid.className = "dp-grid";
     const empty = document.createElement("div");
@@ -722,18 +732,23 @@
     grp.grid.innerHTML = "";
     grp.cards = [];
     const items = DP.items(grp.def.name);
-    if (grp.def.select === "single-per-category") {
+    const segFn = grp.def.name === "motion" || grp.def.name === "typography" ? (it => z(it, "category") || "—")
+      : grp.def.name === "style" ? (it => it._pack === "styles.ui-styles" ? ui("seg.live") : (z(it, "type") || ui("seg.other")))
+      : null;
+    if (segFn) {
       const cats = [], bycat = {};
       for (const it of items) {
-        const key = it.category || "—";
+        const key = segFn(it);
         if (!bycat[key]) { bycat[key] = []; cats.push(key); }
         bycat[key].push(it);
       }
       for (const cat of cats) {
         const block = document.createElement("div");
         block.className = "dp-catgroup"; block.dataset.cat = cat;
-        block.innerHTML = '<div class="dp-cathead"><span class="dp-catname">' + esc(z(bycat[cat][0], "category")) + '</span>' +
-          '<span class="dp-badge dp-badge-accent">' + esc(fmt("cat.exclusive", { n: bycat[cat].length })) + '</span><span class="dp-cat-sel" data-catsel></span></div>';
+        const badge = grp.def.select === "single-per-category" ? fmt("cat.exclusive", { n: bycat[cat].length }) : ui("cat.whole");
+        block.innerHTML = '<div class="dp-cathead"><span class="dp-catname">' + esc(cat) + '</span>' +
+          '<span class="dp-badge">' + bycat[cat].length + '</span>' +
+          '<span class="dp-badge dp-badge-accent">' + esc(badge) + '</span><span class="dp-cat-sel" data-catsel></span></div>';
         const g2 = document.createElement("div");
         g2.className = "dp-grid dp-grid-cat";
         for (const it of bycat[cat]) { const entry = mkEntry(grp, it); grp.cards.push(entry); g2.appendChild(entry.el); }
@@ -784,7 +799,7 @@
     let n = 0;
     let hiddenN = 0;
     for (const c of grp.cards) {
-      const isHid = hiddenPacks.has(c.it._pack);
+      const isHid = hiddenCards.has(c.it.id);
       if (isHid) hiddenN++;
       const okPack = (!f.packs || f.packs.has(c.it._pack)) && !isHid;
       const okQ = !f.q || c.hay.includes(f.q);
@@ -820,11 +835,17 @@
           } else {
             delete c.el.dataset.replace; delete c.el.dataset.relabel; c.el.removeAttribute("title");
           }
-          if (cur) catSel[c.it.category] = z(cur, "tier");
+          if (cur) catSel[cur.category] = z(cur, "tier");
         }
         grp.grid.querySelectorAll(".dp-catgroup").forEach(h => {
           const v = catSel[h.dataset.cat];
           h.querySelector("[data-catsel]").textContent = v ? "✓ " + v : "";
+        });
+      } else if (grp.grid.querySelector(".dp-catgroup")) {
+        const single = DP.getSelected(grp.def.name);
+        grp.grid.querySelectorAll(".dp-catgroup").forEach(h => {
+          const inBlock = single && Array.from(h.querySelectorAll(".dp-card")).some(el => el === single._el);
+          h.querySelector("[data-catsel]").textContent = inBlock ? "✓ " + z(single, "name") : "";
         });
       }
     }
@@ -839,39 +860,39 @@
   }
 
   function addHiddenEntry(bar) {
-    if (!hiddenPacks.size) return;
+    if (!hiddenCards.size) return;
     const mb = document.createElement("button");
     mb.type = "button"; mb.className = "dp-chip";
-    mb.innerHTML = IC.eyeoff + esc(fmt("sum.hidden", { n: hiddenPacks.size }));
+    mb.innerHTML = IC.eyeoff + esc(fmt("sum.hidden", { n: hiddenCards.size }));
     mb.addEventListener("click", openHiddenModal);
     bar.appendChild(mb);
   }
   function openHiddenModal() {
     closeDrawer();
     const prev = document.activeElement;
-    const rows = [...hiddenPacks];
+    const rows = [...hiddenCards];
     const wrap = document.createElement("div");
     wrap.innerHTML = '<div class="dp-veil" data-close></div>' +
       '<div class="dp-modal dp-hidmodal" role="dialog" aria-modal="true" aria-labelledby="dp-hid-title">' +
       '<div class="dp-modal-head"><h3 class="dp-modal-title" id="dp-hid-title">' + esc(ui("hid.title")) + " · " + rows.length + '</h3><div style="margin-left:auto"><button type="button" class="dp-x" data-close aria-label="' + esc(ui("btn.close")) + '">' + IC.x + "</button></div></div>" +
       '<div class="dp-modal-body"><p class="dp-modal-note">' + esc(ui("hid.hint")) + "</p>" +
-      rows.map(pid => {
-        const owner = DP.groups().find(d => d.packs.some(m => m.id === pid));
-        const n = owner ? DP.items(owner.name).filter(i => i._pack === pid).length : 0;
-        return '<div class="dp-exp-row"><div><div class="dp-exp-name">' + esc(pid) + '</div><div class="dp-exp-desc">' +
-          esc((owner ? tabLabel(owner) + " · " + n : "")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-restore="' + esc(pid) + '">' + esc(ui("hid.restore")) + "</button></div>";
+      rows.map(id => {
+        const f = findHidden(id);
+        if (!f) return "";
+        return '<div class="dp-exp-row">' + cardMark(f.it) + '<div><div class="dp-exp-name">' + esc(z(f.it, "name")) + '</div><div class="dp-exp-desc">' +
+          esc(tabLabel(f.def) + " · " + f.it._pack) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-restore="' + esc(id) + '">' + esc(ui("card.unhide")) + "</button></div>";
       }).join("") +
       '<div><button type="button" class="dp-btn dp-btn-sm" data-restore-all>' + esc(ui("hid.all")) + "</button></div></div></div>";
     document.body.appendChild(wrap);
     const box = wrap.querySelector(".dp-hidmodal");
     modal = { root: wrap, kind: "hidden", close: () => { wrap.querySelector(".dp-veil").classList.remove("on"); box.classList.remove("on"); setTimeout(() => wrap.remove(), 220); document.body.style.overflow = ""; if (prev && prev.focus) prev.focus(); modal = null; }, focusEl: box };
     wrap.querySelectorAll("[data-restore]").forEach(b => b.addEventListener("click", () => {
-      const was = hiddenPacks.size;
-      toggleHiddenPack(b.dataset.restore);
+      const was = hiddenCards.size;
+      toggleHiddenCard(b.dataset.restore);
       modal.close();
-      if (hiddenPacks.size && hiddenPacks.size < was) openHiddenModal();
+      if (hiddenCards.size && hiddenCards.size < was) openHiddenModal();
     }));
-    wrap.querySelector("[data-restore-all]").addEventListener("click", () => { hiddenPacks.clear(); persistHidden(); refreshHiddenUI(); modal.close(); });
+    wrap.querySelector("[data-restore-all]").addEventListener("click", () => { hiddenCards.clear(); persistHidden(); refreshHiddenUI(); modal.close(); });
     wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal && modal.close()));
     requestAnimationFrame(() => { if (modal && modal.root === wrap) { wrap.querySelector(".dp-veil").classList.add("on"); box.classList.add("on"); } });
     document.body.style.overflow = "hidden";
