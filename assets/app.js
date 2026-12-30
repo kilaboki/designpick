@@ -48,6 +48,16 @@
       "sum.tryPreset": "试试示例组合", "sum.notSelected": "$l 未选", "sum.nItems": "$n 项", "sum.clearAll": "× 清除全部",
       "sum.colorFollow": "配色 跟随风格 $c", "sum.colorNone": "配色方案 未选", "sum.colorOverride": "配色 覆写为 $c", "sum.clearOverride": "× 清除覆写",
       "badge.override": "可选覆写",
+      "chip.hide": "隐藏 $p 内容包", "chip.show": "恢复 $p 内容包",
+      "sum.hidden": "$n 个内容包已隐藏 · 管理",
+      "hid.title": "已隐藏的内容包", "hid.hint": "隐藏只影响面板展示，已选中的内容仍会保留并参与导出。",
+      "hid.restore": "恢复", "hid.all": "全部恢复",
+      "sec.allHidden": "本组内容已全部隐藏——点顶栏「管理」恢复。", "sec.hiddenCount": "已隐藏 $h 项",
+      "cat.exclusive": "$n 选 1 · 互斥", "cat.none": "未选",
+      "card.replaceable": "可替换", "card.replaceTip": "选择将替换「$c」",
+      "tag.datatype": "数据型 · 无实时演示",
+      "tag.datatypeTip": "该风格来自研究数据集：含 AI prompt 关键词、CSS 技术要点与实现清单，详情与导出照常可用；仅无内联 CSS 实时演示。",
+      "hidden.note": "所选「$n」来自已隐藏的内容包",
       "combo.title": "你的项目会长这样", "combo.nSel": "$n 项已选", "combo.live": "实时合成", "combo.motionN": "动效 $n 条",
       "combo.emptyTitle": "组合预览：还没开始",
       "combo.emptyBody": "先选一个视觉风格（带 live 标签的可真实渲染），再配图标 / 字体 / 配色 —— 这个区域会实时合成一个可交互的界面样张；配色方案是可选覆写，不选则跟随风格自带配色；hover 类动效选中后会应用到样张卡片上。",
@@ -113,6 +123,16 @@
       "sum.tryPreset": "Try an example combo", "sum.notSelected": "$l: none", "sum.nItems": "$n items", "sum.clearAll": "× Clear all",
       "sum.colorFollow": "Colors: follow $c", "sum.colorNone": "Colors: none", "sum.colorOverride": "Colors: override $c", "sum.clearOverride": "× Clear override",
       "badge.override": "optional override",
+      "chip.hide": "Hide pack $p", "chip.show": "Restore pack $p",
+      "sum.hidden": "$n packs hidden · Manage",
+      "hid.title": "Hidden content packs", "hid.hint": "Hiding only affects the panel; selected items stay selected and keep exporting.",
+      "hid.restore": "Restore", "hid.all": "Restore all",
+      "sec.allHidden": "Everything in this group is hidden — restore it from Manage in the top bar.", "sec.hiddenCount": "$h hidden",
+      "cat.exclusive": "1 of $n · exclusive", "cat.none": "none",
+      "card.replaceable": "replaceable", "card.replaceTip": "Selecting replaces \"$c\"",
+      "tag.datatype": "data-only · no live preview",
+      "tag.datatypeTip": "This style comes from a research dataset: AI prompt keywords, CSS notes and a checklist — details and export work; only the live CSS demo is absent.",
+      "hidden.note": "\"$n\" comes from a hidden pack",
       "combo.title": "Your product, previewed", "combo.nSel": "$n selected", "combo.live": "live", "combo.motionN": "$n motion presets",
       "combo.emptyTitle": "Combo preview: nothing yet",
       "combo.emptyBody": "Start with a visual style (the ones tagged live render for real), then add icons / typography / colors — this panel composes an interactive specimen from your picks. Colors are an optional override: leave the color tab empty and the style palette is kept; a hover motion gets applied to the specimen cards.",
@@ -148,11 +168,47 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
     pause: svg('<path d="M9 5v14M15 5v14"/>'),
     replay: svg('<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>'),
-    x: svg('<path d="m6 6 12 12M18 6 6 18"/>', ' stroke-width="1.8"')
+    x: svg('<path d="m6 6 12 12M18 6 6 18"/>', ' stroke-width="1.8"'),
+    eye: svg('<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/>'),
+    eyeoff: svg('<path d="m4 4 16 16M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 4-.9"/>')
   };
 
   const groups = [];
   const filters = {};
+  const HID_KEY = "designpick.hidden";
+  let hiddenPacks = new Set();
+  try { hiddenPacks = new Set(JSON.parse(localStorage.getItem(HID_KEY)) || []); } catch (e) { hiddenPacks = new Set(); }
+  function persistHidden() { try { localStorage.setItem(HID_KEY, JSON.stringify([...hiddenPacks])); } catch (e) {} }
+  function toggleHiddenPack(pid) {
+    hiddenPacks.has(pid) ? hiddenPacks.delete(pid) : hiddenPacks.add(pid);
+    persistHidden();
+    refreshHiddenUI();
+  }
+  function refreshHiddenUI() {
+    for (const grp of groups) {
+      grp.sec.querySelectorAll(".dp-packwrap").forEach(wp => {
+        const pid = wp.querySelector(".dp-packchip").dataset.pack;
+        const hid = hiddenPacks.has(pid);
+        wp.querySelector(".dp-packchip").classList.toggle("is-hidden", hid);
+        const eye = wp.querySelector(".dp-eye");
+        eye.innerHTML = hid ? IC.eyeoff : IC.eye;
+        eye.title = fmt(hid ? "chip.show" : "chip.hide", { p: packShort(pid) });
+        eye.setAttribute("aria-label", eye.title);
+      });
+      applyFilter(grp.def.name);
+    }
+    renderSummary();
+    renderCombo();
+  }
+  function hiddenSelNote() {
+    const names = [];
+    const st = DP.getSelected("style"); if (st && hiddenPacks.has(st._pack)) names.push(z(st, "name"));
+    const ic = DP.getSelected("icon"); if (ic && hiddenPacks.has(ic._pack)) names.push(z(ic, "name"));
+    const ty = DP.getSelected("typography"); if (ty && hiddenPacks.has(ty._pack)) names.push(z(ty, "name"));
+    const co = DP.getSelected("color"); if (co && hiddenPacks.has(co._pack)) names.push(z(co, "name"));
+    Object.values(DP.getSelected("motion")).forEach(m => { if (m && hiddenPacks.has(m._pack)) names.push(z(m, "name")); });
+    return names.length ? fmt("hidden.note", { n: names.join(" / ") }) : "";
+  }
   let current = null;
   let modal = null;
   let drawerCtx = null;
@@ -517,7 +573,14 @@
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", fmt("aria.viewDetail", { n: z(it, "name") }));
     const pv = it._pv();
-    if (pv) card.appendChild(pv);
+    if (pv) {
+      if (it.preview && it.preview.type === "swatch") {
+        const t = document.createElement("span");
+        t.className = "dp-pv-tag"; t.textContent = ui("tag.datatype"); t.title = ui("tag.datatypeTip");
+        pv.appendChild(t);
+      }
+      card.appendChild(pv);
+    }
     const chk = document.createElement("button");
     chk.type = "button"; chk.className = "dp-check"; chk.title = ui("btn.choose") + " / " + ui("btn.unchoose");
     chk.setAttribute("aria-label", fmt("aria.pick", { n: z(it, "name") }));
@@ -615,8 +678,27 @@
       (gname === "color" ? '<span class="dp-badge dp-badge-accent">' + esc(ui("badge.override")) + "</span>" : "") +
       '<span class="dp-sec-desc">' + esc(secDesc(def)) + "</span></div>" +
       '<div class="dp-sec-tools"><input class="dp-search" type="search" placeholder="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '" aria-label="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '">' +
-      Object.keys(byPack).map(pid => '<button type="button" class="dp-packchip" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] + "</button>").join("") +
+      Object.keys(byPack).map(pid => {
+        const hid = hiddenPacks.has(pid);
+        const t = fmt(hid ? "chip.show" : "chip.hide", { p: packShort(pid) });
+        return '<span class="dp-packwrap"><button type="button" class="dp-packchip' + (hid ? " is-hidden" : "") + '" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] +
+          '</button><button type="button" class="dp-eye" data-pack="' + esc(pid) + '" title="' + esc(t) + '" aria-label="' + esc(t) + '">' + (hid ? IC.eyeoff : IC.eye) + "</button></span>";
+      }).join("") +
       '<span class="dp-count" data-count></span></div>';
+    const inp = sec.querySelector(".dp-search");
+    let deb = 0;
+    inp.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { filters[gname].q = inp.value.trim().toLowerCase(); applyFilter(gname); }, 150); });
+    sec.querySelectorAll(".dp-packchip").forEach(ch => ch.addEventListener("click", () => {
+      const f = filters[gname];
+      const set = f.packs ? new Set(f.packs) : new Set(Object.keys(byPack));
+      const pid = ch.dataset.pack;
+      set.has(pid) ? set.delete(pid) : set.add(pid);
+      if (set.size === Object.keys(byPack).length) set.clear();
+      f.packs = set.size ? set : null;
+      ch.setAttribute("aria-pressed", String(set.has(pid)));
+      applyFilter(gname);
+    }));
+    sec.querySelectorAll(".dp-eye").forEach(e2 => e2.addEventListener("click", () => toggleHiddenPack(e2.dataset.pack)));
     const grid = document.createElement("div");
     grid.className = "dp-grid";
     const empty = document.createElement("div");
@@ -630,16 +712,36 @@
     return grp;
   }
 
+  function mkEntry(grp, it) {
+    it._pv = () => cardPreset(grp.def.name, it);
+    it._meta = () => cardMetaPreset(grp.def.name, it);
+    return makeCard(grp.def.name, it);
+  }
   function rebuildGrid(grp) {
     grp.cards.forEach(c => c._stop && c._stop());
     grp.grid.innerHTML = "";
     grp.cards = [];
-    for (const it of DP.items(grp.def.name)) {
-      it._pv = () => cardPreset(grp.def.name, it);
-      it._meta = () => cardMetaPreset(grp.def.name, it);
-      const entry = makeCard(grp.def.name, it);
-      grp.cards.push(entry);
-      grp.grid.appendChild(entry.el);
+    const items = DP.items(grp.def.name);
+    if (grp.def.select === "single-per-category") {
+      const cats = [], bycat = {};
+      for (const it of items) {
+        const key = it.category || "—";
+        if (!bycat[key]) { bycat[key] = []; cats.push(key); }
+        bycat[key].push(it);
+      }
+      for (const cat of cats) {
+        const block = document.createElement("div");
+        block.className = "dp-catgroup"; block.dataset.cat = cat;
+        block.innerHTML = '<div class="dp-cathead"><span class="dp-catname">' + esc(z(bycat[cat][0], "category")) + '</span>' +
+          '<span class="dp-badge dp-badge-accent">' + esc(fmt("cat.exclusive", { n: bycat[cat].length })) + '</span><span class="dp-cat-sel" data-catsel></span></div>';
+        const g2 = document.createElement("div");
+        g2.className = "dp-grid dp-grid-cat";
+        for (const it of bycat[cat]) { const entry = mkEntry(grp, it); grp.cards.push(entry); g2.appendChild(entry.el); }
+        block.appendChild(g2);
+        grp.grid.appendChild(block);
+      }
+    } else {
+      for (const it of items) { const entry = mkEntry(grp, it); grp.cards.push(entry); grp.grid.appendChild(entry.el); }
     }
     grp.grid.appendChild(grp.empty);
     applyFilter(grp.def.name);
@@ -680,14 +782,18 @@
     const grp = groups.find(x => x.def.name === gname);
     const f = filters[gname];
     let n = 0;
+    let hiddenN = 0;
     for (const c of grp.cards) {
-      const okPack = !f.packs || f.packs.has(c.it._pack);
+      const isHid = hiddenPacks.has(c.it._pack);
+      if (isHid) hiddenN++;
+      const okPack = (!f.packs || f.packs.has(c.it._pack)) && !isHid;
       const okQ = !f.q || c.hay.includes(f.q);
       const show = okPack && okQ;
       c.el.classList.toggle("dp-hidden", !show);
       if (show) n++;
     }
-    grp.sec.querySelector(".dp-count").textContent = (f.q || f.packs) ? n + " / " + grp.cards.length : "";
+    grp.sec.querySelector(".dp-count").textContent = (f.q || f.packs || hiddenN) ? n + " / " + grp.cards.length + (hiddenN ? " · " + fmt("sec.hiddenCount", { h: hiddenN }) : "") : "";
+    grp.empty.textContent = hiddenN && hiddenN === grp.cards.length ? ui("sec.allHidden") : ui("empty.filter");
     grp.empty.classList.toggle("dp-hidden", n > 0);
   }
 
@@ -702,6 +808,25 @@
     for (const grp of groups) {
       const sel = selectedIds(grp.def.name);
       for (const c of grp.cards) c.el.dataset.sel = sel.has(c.it.id) ? "1" : "0";
+      if (grp.def.select === "single-per-category") {
+        const selMap = DP.getSelected(grp.def.name);
+        const catSel = {};
+        for (const c of grp.cards) {
+          const cur = selMap[c.it.category];
+          if (cur && cur.id !== c.it.id) {
+            c.el.dataset.replace = "1";
+            c.el.dataset.relabel = ui("card.replaceable");
+            c.el.title = fmt("card.replaceTip", { c: z(cur, "tier") });
+          } else {
+            delete c.el.dataset.replace; delete c.el.dataset.relabel; c.el.removeAttribute("title");
+          }
+          if (cur) catSel[c.it.category] = z(cur, "tier");
+        }
+        grp.grid.querySelectorAll(".dp-catgroup").forEach(h => {
+          const v = catSel[h.dataset.cat];
+          h.querySelector("[data-catsel]").textContent = v ? "✓ " + v : "";
+        });
+      }
     }
     document.querySelectorAll(".dp-tab").forEach(t => {
       const n = selectedIds(t.dataset.g).size;
@@ -711,6 +836,46 @@
     renderCombo();
     const ex = $("#dp-export-modal");
     if (ex) syncExportModal(ex);
+  }
+
+  function addHiddenEntry(bar) {
+    if (!hiddenPacks.size) return;
+    const mb = document.createElement("button");
+    mb.type = "button"; mb.className = "dp-chip";
+    mb.innerHTML = IC.eyeoff + esc(fmt("sum.hidden", { n: hiddenPacks.size }));
+    mb.addEventListener("click", openHiddenModal);
+    bar.appendChild(mb);
+  }
+  function openHiddenModal() {
+    closeDrawer();
+    const prev = document.activeElement;
+    const rows = [...hiddenPacks];
+    const wrap = document.createElement("div");
+    wrap.innerHTML = '<div class="dp-veil" data-close></div>' +
+      '<div class="dp-modal dp-hidmodal" role="dialog" aria-modal="true" aria-labelledby="dp-hid-title">' +
+      '<div class="dp-modal-head"><h3 class="dp-modal-title" id="dp-hid-title">' + esc(ui("hid.title")) + " · " + rows.length + '</h3><div style="margin-left:auto"><button type="button" class="dp-x" data-close aria-label="' + esc(ui("btn.close")) + '">' + IC.x + "</button></div></div>" +
+      '<div class="dp-modal-body"><p class="dp-modal-note">' + esc(ui("hid.hint")) + "</p>" +
+      rows.map(pid => {
+        const owner = DP.groups().find(d => d.packs.some(m => m.id === pid));
+        const n = owner ? DP.items(owner.name).filter(i => i._pack === pid).length : 0;
+        return '<div class="dp-exp-row"><div><div class="dp-exp-name">' + esc(pid) + '</div><div class="dp-exp-desc">' +
+          esc((owner ? tabLabel(owner) + " · " + n : "")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-restore="' + esc(pid) + '">' + esc(ui("hid.restore")) + "</button></div>";
+      }).join("") +
+      '<div><button type="button" class="dp-btn dp-btn-sm" data-restore-all>' + esc(ui("hid.all")) + "</button></div></div></div>";
+    document.body.appendChild(wrap);
+    const box = wrap.querySelector(".dp-hidmodal");
+    modal = { root: wrap, kind: "hidden", close: () => { wrap.querySelector(".dp-veil").classList.remove("on"); box.classList.remove("on"); setTimeout(() => wrap.remove(), 220); document.body.style.overflow = ""; if (prev && prev.focus) prev.focus(); modal = null; }, focusEl: box };
+    wrap.querySelectorAll("[data-restore]").forEach(b => b.addEventListener("click", () => {
+      const was = hiddenPacks.size;
+      toggleHiddenPack(b.dataset.restore);
+      modal.close();
+      if (hiddenPacks.size && hiddenPacks.size < was) openHiddenModal();
+    }));
+    wrap.querySelector("[data-restore-all]").addEventListener("click", () => { hiddenPacks.clear(); persistHidden(); refreshHiddenUI(); modal.close(); });
+    wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal && modal.close()));
+    requestAnimationFrame(() => { if (modal && modal.root === wrap) { wrap.querySelector(".dp-veil").classList.add("on"); box.classList.add("on"); } });
+    document.body.style.overflow = "hidden";
+    box.querySelector("[data-close]").focus();
   }
 
   /* ---------- summary bar ---------- */
@@ -726,6 +891,7 @@
       b.type = "button"; b.className = "dp-chip"; b.textContent = ui("sum.tryPreset");
       b.addEventListener("click", applyPreset);
       bar.appendChild(b);
+      addHiddenEntry(bar);
       return;
     }
     for (const grp of groups) {
@@ -766,6 +932,7 @@
         bar.appendChild(x);
       }
     }
+    addHiddenEntry(bar);
     const clr = document.createElement("button");
     clr.type = "button"; clr.className = "dp-chip dp-chip-empty"; clr.textContent = ui("sum.clearAll");
     clr.addEventListener("click", () => DP.clear());
@@ -955,6 +1122,7 @@
          '<div class="dp-exp-row"><div><div class="dp-exp-name">tokens.css</div><div class="dp-exp-desc">' + esc(ui("exp.css")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="css">' + esc(ui("exp.download")) + "</button></div>",
          '<div style="display:flex;gap:8px;margin-top:2px"><button type="button" class="dp-btn dp-btn-sm" data-copymd>' + esc(ui("exp.copymd")) + "</button></div>",
          '<div class="dp-modal-note">' + esc(colorSrcLine()) + "</div>",
+         hiddenSelNote() ? '<div class="dp-modal-note dp-warn-note">' + esc(hiddenSelNote()) + "</div>" : "",
          '<div class="dp-modal-note">' + ui("exp.lint") + "</div>",
          '<div class="dp-modal-note">' + ui("exp.lang") + "</div>"]
         .join("")
@@ -1007,6 +1175,8 @@
     let html = head + '<div class="dp-side-body"><div class="dp-mini" id="dp-combo-demo" data-autoh style="height:auto"></div>';
     if (ic) html += '<div class="dp-combo-icons">' + comboIcons(ic) + "<span>" + esc(z(ic, "name")) + "</span></div>";
     html += '<div class="dp-combo-note">' + parts.map(esc).join(" ＋ ") + esc(ui("combo.foot"));
+    const hnote = hiddenSelNote();
+    if (hnote) html += "<br><span class=\"dp-warn-note\">" + esc(hnote) + "</span>";
     if (co) html += ' <button type="button" class="dp-btn dp-btn-ghost dp-btn-sm" id="dp-combo-clearx" style="padding:0 6px">' + esc("× " + ui("sum.clearOverride")) + "</button>";
     if (!live && st) html += "<br>" + esc(ui("combo.noteNoCss"));
     if (!ic) html += "<br>" + esc(ui("combo.noteNoIcon"));

@@ -27,7 +27,7 @@ sandbox.window.DP_SOURCES.forEach(s => run(path.join(ROOT, s)));
 const argv = process.argv.slice(2);
 const getOpt = name => { let i = argv.indexOf("--" + name); if (i < 0 && name.length === 1) i = argv.indexOf("-" + name); return i >= 0 ? argv[i + 1] : null; };
 
-if (getOpt("list")) {
+if (argv.includes("--list")) {
   for (const g of DP.groups()) {
     console.log(`\n[${g.name}] ${g.label}  (select: ${g.select})`);
     DP.items(g.name).forEach(i => console.log(`  ${i.id}  ${i.name}`));

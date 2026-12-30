@@ -347,6 +347,42 @@ input { font: inherit; color: inherit; }
 .dp-combo-icons span { margin-left: auto; font-size: 11px; color: var(--dp-ink3); }
 .dp-combo-note { padding: 8px 13px; font-size: 11.5px; color: var(--dp-ink3); border-top: 1px solid var(--dp-line); }
 
+
+/* ---------- pack 隐藏 ---------- */
+.dp-packwrap { display: inline-flex; align-items: stretch; border: 1px solid var(--dp-line); border-radius: 99px; background: var(--dp-surface); overflow: hidden; }
+.dp-packwrap .dp-packchip { border: 0; border-radius: 0; }
+.dp-packwrap:has(.dp-packchip[aria-pressed="true"]) { border-color: var(--dp-accent); }
+.dp-eye {
+  border: 0; border-left: 1px solid var(--dp-line); background: transparent; color: var(--dp-ink3);
+  padding: 2px 8px; display: grid; place-items: center;
+}
+.dp-eye:hover { color: var(--dp-ink); background: var(--dp-surface2); }
+.dp-eye svg { width: 14px; height: 14px; }
+.dp-packchip.is-hidden { text-decoration: line-through; color: var(--dp-ink3); opacity: .7; }
+.dp-hidmodal { width: min(460px, 92vw); }
+.dp-warn-note { color: var(--dp-err); }
+
+/* ---------- 动效 category 分块 ---------- */
+.dp-catgroup { margin-bottom: 26px; }
+.dp-cathead { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
+.dp-catname { font: 650 14px/1.3 var(--dp-sans); }
+.dp-cat-sel { font-size: 12px; color: var(--dp-accent-text); font-weight: 600; }
+.dp-grid-cat { grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); }
+.dp-card[data-replace="1"]::after {
+  content: attr(data-relabel);
+  position: absolute; top: 8px; left: 8px; z-index: 4;
+  font-size: 10.5px; color: var(--dp-ink3); background: var(--dp-surface);
+  border: 1px solid var(--dp-line); border-radius: var(--dp-r1); padding: 1px 6px;
+}
+.dp-card[data-replace="1"]:hover::after { color: var(--dp-accent-text); border-color: var(--dp-accent); }
+
+/* ---------- swatch 数据型角标 ---------- */
+.dp-pv-tag {
+  position: absolute; top: 8px; left: 8px; z-index: 3;
+  font-size: 10.5px; color: var(--dp-ink2); background: var(--dp-surface);
+  border: 1px solid var(--dp-line); border-radius: var(--dp-r1); padding: 1px 6px; cursor: help;
+}
+
 /* ---------- 弹层通用（抽屉/对话框共用五件套行为类） ---------- */
 .dp-veil {
   position: fixed; inset: 0; z-index: 90; background: rgba(18, 17, 16, .38);

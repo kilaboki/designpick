@@ -8,9 +8,9 @@ Run: E:/Python313/python.exe -I scripts/gen_styles.py
 """
 import json, io, os, re, csv, glob, shutil
 
-ROOT = r"E:/AAwork/前端风格/designpick"
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 UISTYLES = os.path.expanduser(r"~/.agents/skills-tree/design/ui-styles")
-GALLERY = r"E:/AAwork/前端风格/Front-end-Design-Styles-main"
+GALLERY = os.environ.get("FEDS_DIR", os.path.join(ROOT, "..", "Front-end-Design-Styles-main"))
 PROMAX = os.path.expanduser(r"~/.agents/skills-tree/design/ui-ux-pro-max/data")
 
 def scope_css(css, sid):

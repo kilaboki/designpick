@@ -6,7 +6,7 @@ Run: E:/Python313/python.exe -I scripts/gen_motion.py
 """
 import csv, io, os, json
 
-ROOT = r"E:/AAwork/前端风格/designpick"
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 PROMAX = os.path.expanduser(r"~/.agents/skills-tree/design/ui-ux-pro-max/data")
 
 EASE = {

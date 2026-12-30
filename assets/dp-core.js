@@ -223,7 +223,7 @@
   function summaryLine() {
     const parts = [];
     const st = getSelected("style"); if (st) parts.push(tf("pStyle", {v: z(st, "name")}));
-    const mo = Object.values(getSelected("motion"));
+    const mo = Object.values(getSelected("motion") || {});
     if (mo.length) parts.push(tf("pMotion", {v: mo.map(m => z(m, "tier")).join("/")}));
     const ic = getSelected("icon"); if (ic) parts.push(tf("pIcon", {v: ic.name}));
     const ty = getSelected("typography"); if (ty) parts.push(tf("pTypo", {v: ty.headingFont + " + " + ty.bodyFont}));
@@ -276,7 +276,7 @@
       L.push("");
     }
 
-    const mitems = Object.values(getSelected("motion"));
+    const mitems = Object.values(getSelected("motion") || {});
     if (mitems.length) {
       L.push(tf("motionSec", {n: mitems.length}));
       L.push("");
@@ -346,7 +346,7 @@
     const t = { generated: new Date().toISOString(), style: null, motion: [], icon: null, typography: null, color: null };
     const st = getSelected("style");
     if (st) t.style = { id: st.id, name: st.name, source: st._pack, tagline: st.tagline || "", tokens: st.tokens || {}, promptKeywords: st.promptKeywords || "", cssKeywords: st.cssKeywords || "", checklist: st.checklist || "", recipe: st.recipe || "" };
-    Object.values(getSelected("motion")).forEach(m => t.motion.push({ id: m.id, category: m.category, tier: m.tier, trigger: m.trigger, duration: m.duration, easing: m.easing, cubic: m.cubic, gsap: m.gsap }));
+    Object.values(getSelected("motion") || {}).forEach(m => t.motion.push({ id: m.id, category: m.category, tier: m.tier, trigger: m.trigger, duration: m.duration, easing: m.easing, cubic: m.cubic, gsap: m.gsap }));
     const ic = getSelected("icon");
     if (ic) t.icon = { id: ic.id, name: ic.name, license: ic.license, install: ic.install, rules: ic.rules };
     const ty = getSelected("typography");
@@ -390,7 +390,7 @@
 
   function yamlFrontmatter() {
     const st = getSelected("style"), co = getSelected("color"), ty = getSelected("typography");
-    const mItems = Object.values(getSelected("motion"));
+    const mItems = Object.values(getSelected("motion") || {});
     const ic = getSelected("icon");
     const L = ["---"];
     L.push(`name: ${yq(st ? z(st,"name") : (lang==="zh"?"DesignPick 方案":"DesignPick Plan"))}`);
@@ -437,7 +437,7 @@
 
   function buildDesignMD() {
     const st = getSelected("style"), co = getSelected("color"), ty = getSelected("typography"), ic = getSelected("icon");
-    const mItems = Object.values(getSelected("motion"));
+    const mItems = Object.values(getSelected("motion") || {});
     const r = st && st.tokens && st.tokens["--radius"];
     const P = [];
     P.push(yamlFrontmatter());

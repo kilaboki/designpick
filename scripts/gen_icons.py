@@ -8,7 +8,7 @@ Run with: E:/Python313/python.exe -I scripts/gen_icons.py
 """
 import json, io, os, re, sys
 
-ROOT = r"E:/AAwork/前端风格/designpick"
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 RAW = os.path.join(ROOT, "work", "iconraw")
 
 # concept -> candidate icon names (tried in order; resolved via icons+aliases)

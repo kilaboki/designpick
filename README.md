@@ -65,6 +65,12 @@ docs/                 adding-a-pack guide · DESIGN.md format notes
 work/                 build scratch (not committed)
 ```
 
+## Three ways to consume it
+
+1. **Full edition** (this repo): 107 styles + 17 motion presets + 12 icon sets + 74 font pairings + 192 palettes, ready to browse and export.
+2. **Shell edition** (bare skeleton, no bundled content): `python scripts/make_shell.py` → `dist/designpick-shell/` — engine, panel, toolchain and the template pack only. Start here when you want to build your own content library from your team's design system or any open-source galleries.
+3. **As an agent skill**: [`SKILL.md`](SKILL.md) teaches any coding agent (Claude Code, Codex, Cursor, ZCode…) to open the panel with you, run the headless CLI for you, add packs for you, and implement from the exported `DESIGN.md`.
+
 ## Agent-friendliness is a first-class feature
 
 Everything is designed to be read and operated by coding agents: packs are plain JS data with a documented schema, selection + export run headless under Node, output targets an open spec with an official linter, and the panel itself has zero toolchain to reason about. See [AGENTS.md](AGENTS.md).
