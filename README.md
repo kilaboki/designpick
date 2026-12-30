@@ -8,7 +8,7 @@ No build step. No dependencies. Double-click `index.html`.
 
 ## Why
 
-Handing "make it look good" to an AI agent produces slop. Handing it a design brief you *chose visually* produces your design. designpick ships 400+ curated, researched design options — 157 visual styles (18 of them rendered **live** on the same component set), 17 motion presets (each plays in-panel), 12 icon sets (real SVGs, not names), 74 font pairings, 192 color systems — grouped with **mutually exclusive selection** (one style, one icon set; one tier per motion category). One click exports everything an agent needs.
+Handing "make it look good" to an AI agent produces slop. Handing it a design brief you *chose visually* produces your design. designpick ships 400+ curated, researched design options — 107 visual styles (18 of them rendered **live** on the same component set), 17 motion presets (each plays in-panel), 12 icon sets (real SVGs, not names), 74 font pairings, 192 color systems — grouped with **mutually exclusive selection** (one style, one icon set; one tier per motion category). One click exports everything an agent needs.
 
 ## Workflow
 
@@ -29,7 +29,7 @@ npx @google/design.md lint DESIGN.md
 
 | Group | Selection | Content | Source |
 |---|---|---|---|
-| 视觉风格 Styles | single | 18 live-CSS styles + 50 descriptive styles + 89 deep styles with AI prompt keywords | [buracules/ui-styles](https://github.com/buracules/ui-styles) (MIT), Front-end-Design-Styles (MIT), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) data |
+| 视觉风格 Styles | single | 18 live-CSS styles rendered on one component set + 89 deep styles with AI prompt keywords/checklists | [buracules/ui-styles](https://github.com/buracules/ui-styles) (MIT), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) data |
 | 动效预设 Motion | single per category | 17 GSAP presets across 6 categories, each playable in-panel via WAAPI previews | ui-ux-pro-max motion data |
 | 图标系列 Icons | single | 12 open-source sets × 14 real inline SVG samples + usage rules + licenses | [@iconify-json](https://github.com/iconify/iconify) collections |
 | 字体搭配 Typography | single | 74 heading×body pairings with Google Fonts links | ui-ux-pro-max typography data |
@@ -80,4 +80,4 @@ Everything is designed to be read and operated by coding agents: packs are plain
 
 ## 中文速览
 
-一个**零构建、零依赖**的设计方案挑选面板：157 种视觉风格（18 种同组件实时渲染）、17 条可实拍播放的动效预设、12 套带真实 SVG 样例的图标系列、74 组字体搭配、192 套配色，分组互斥勾选，一键导出符合 Google Labs [DESIGN.md](https://github.com/google-labs-code/design.md) 开放规范的完整设计方案——以后做前端，把这个方案直接交给任何 AI 编码智能体即可。内容全部打包成可插拔的 pack，加一行注册即可引入任何开源设计资源（详见 `docs/adding-a-pack.md`）。
+一个**零构建、零依赖**的设计方案挑选面板：107 种视觉风格（18 种同组件实时渲染）、17 条可实拍播放的动效预设、12 套带真实 SVG 样例的图标系列、74 组字体搭配、192 套配色，分组互斥勾选，一键导出符合 Google Labs [DESIGN.md](https://github.com/google-labs-code/design.md) 开放规范的完整设计方案——以后做前端，把这个方案直接交给任何 AI 编码智能体即可。内容全部打包成可插拔的 pack，加一行注册即可引入任何开源设计资源（详见 `docs/adding-a-pack.md`）。

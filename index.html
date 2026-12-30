@@ -13,9 +13,13 @@
   <div class="dp-top-row">
     <div class="dp-brand">
       <span class="dp-logo">design<em>pick</em></span>
-      <span class="dp-tag">挑一套设计决策 → 导出 DESIGN.md 给 AI 实现 · Design plan picker, zero build</span>
+      <span class="dp-tag" id="dp-tagline">挑一套设计决策 → 导出 DESIGN.md 给 AI 实现 · Design plan picker, zero build</span>
     </div>
     <div class="dp-top-actions">
+      <div class="dp-lang" id="dp-lang" role="group" aria-label="界面语言 / UI language">
+        <button type="button" class="dp-lang-btn" data-lang="en">EN</button>
+        <button type="button" class="dp-lang-btn" data-lang="zh">中文</button>
+      </div>
       <button class="dp-btn dp-btn-sm" id="dp-combo-jump" type="button">组合预览</button>
       <button class="dp-btn dp-btn-sm" id="dp-clear" type="button">清空</button>
       <button class="dp-btn dp-btn-sm dp-btn-primary" id="dp-export" type="button">导出</button>
@@ -36,7 +40,7 @@
 
 <footer class="dp-foot" id="dp-foot"></footer>
 
-<noscript><p style="padding:24px">designpick 需要启用 JavaScript（本页面为纯静态本地应用，无任何网络依赖）。</p></noscript>
+<noscript><p style="padding:24px">designpick 需要启用 JavaScript（纯静态本地应用，无网络依赖）。 / designpick requires JavaScript (fully static, no network needed).</p></noscript>
 
 <script src="assets/dp-core.js"></script>
 <script src="packs/registry.js"></script>

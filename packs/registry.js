@@ -6,7 +6,6 @@
  */
 window.DP_SOURCES = [
   "packs/styles.ui-styles/pack.js",   // 18 live-CSS styles (buracules/ui-styles, MIT)
-  "packs/styles.gallery/pack.js",     // 50 descriptive styles + palettes (Front-end-Design-Styles, MIT)
   "packs/styles.deep/pack.js",        // 89 deep styles: prompt keywords/checklist (ui-ux-pro-max)
   "packs/motion.gsap17/pack.js",      // 17 motion presets, in-panel live previews
   "packs/icons.sets/pack.js",         // 12 icon sets × 14 real SVG samples (Iconify data)

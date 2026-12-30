@@ -217,5 +217,4 @@ def write_pack(name, meta, items):
 
 if __name__ == '__main__':
     gen_ui_styles()
-    gen_gallery()
     gen_deep()

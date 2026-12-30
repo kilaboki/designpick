@@ -37,8 +37,10 @@ DP.choose("style", "aurora");
 assert(DP.getSelected("style").id === "aurora", "select aurora from ui-styles pack");
 DP.choose("style", "d-minimalism-and-swiss-style");
 assert(DP.getSelected("style").id === "d-minimalism-and-swiss-style", "cross-pack selection replaces (single group)");
-DP.choose("style", "g-y2k");
-assert(DP.getSelected("style").id === "g-y2k", "third pack also replaces");
+DP.choose("style", "d-minimalism-and-swiss-style");
+assert(DP.getSelected("style").id === "d-minimalism-and-swiss-style", "deep pack replaces across packs");
+DP.choose("style", "d-neumorphism");
+assert(DP.getSelected("style").id === "d-neumorphism", "third selection replaces");
 
 // icon single
 DP.choose("icon", "lucide");
@@ -57,9 +59,9 @@ msel = DP.getSelected("motion");
 assert(Object.keys(msel).length === 2, "different categories coexist");
 
 // deselect
-DP.choose("style", "g-y2k");
+DP.choose("style", "d-neumorphism");
 assert(DP.getSelected("style") === null, "re-click deselects");
-DP.choose("style", "g-y2k");
+DP.choose("style", "d-minimalism-and-swiss-style");
 
 // export
 DP.choose("typography", "t-1");
@@ -79,7 +81,7 @@ assert(planEn.designmd.includes("Icon system: "), "en DESIGN.md icon prose");
 assert(planEn.designmd.includes("## Motion & Micro-interaction"), "en DESIGN.md keeps spec section names");
 DP.setLang("zh");
 const toks = JSON.parse(plan.tokens);
-assert(toks.style.id === "g-y2k", "tokens json correct style");
+assert(toks.style.id === "d-neumorphism", "tokens json correct style");
 assert(toks.motion.length === 2, "tokens json motion count");
 assert(plan.css.includes("--palette-1:") || plan.css.includes("--bg:"), "css contains palette or tokens");
 assert(plan.css.includes("--primary:"), "css contains color pack tokens");

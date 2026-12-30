@@ -73,7 +73,18 @@ input { font: inherit; color: inherit; }
 .dp-logo { font: 700 19px/1 var(--dp-sans); letter-spacing: -.02em; }
 .dp-logo em { font-style: normal; color: var(--dp-accent-text); }
 .dp-tag { color: var(--dp-ink3); font-size: 12px; }
-.dp-top-actions { margin-left: auto; display: flex; gap: 8px; flex: none; }
+.dp-top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.dp-lang {
+  display: flex; gap: 2px; padding: 2px; margin-right: 4px;
+  border: 1px solid var(--dp-line); border-radius: var(--dp-r2); background: var(--dp-surface2);
+}
+.dp-lang-btn {
+  border: 0; background: transparent; border-radius: var(--dp-r1);
+  padding: 3px 9px; font-size: 12px; font-weight: 600; color: var(--dp-ink3);
+  transition: background var(--dp-t), color var(--dp-t);
+}
+.dp-lang-btn:hover { color: var(--dp-ink); }
+.dp-lang-btn[aria-pressed="true"] { background: var(--dp-surface); color: var(--dp-ink); box-shadow: inset 0 0 0 1px var(--dp-line2); }
 .dp-top-row2 {
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   max-width: 1560px; margin: 0 auto; padding: 0 28px 10px;
