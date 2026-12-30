@@ -38,7 +38,6 @@ assert(DP.getSelected("style").id === "aurora", "select aurora from ui-styles pa
 DP.choose("style", "d-minimalism-and-swiss-style");
 assert(DP.getSelected("style").id === "d-minimalism-and-swiss-style", "cross-pack selection replaces (single group)");
 DP.choose("style", "d-minimalism-and-swiss-style");
-assert(DP.getSelected("style").id === "d-minimalism-and-swiss-style", "deep pack replaces across packs");
 DP.choose("style", "d-neumorphism");
 assert(DP.getSelected("style").id === "d-neumorphism", "third selection replaces");
 
@@ -61,7 +60,8 @@ assert(Object.keys(msel).length === 2, "different categories coexist");
 // deselect
 DP.choose("style", "d-neumorphism");
 assert(DP.getSelected("style") === null, "re-click deselects");
-DP.choose("style", "d-minimalism-and-swiss-style");
+DP.choose("style", "d-neumorphism");
+assert(DP.getSelected("style").id === "d-neumorphism", "re-select after deselect");
 
 // export
 DP.choose("typography", "t-1");
