@@ -736,6 +736,7 @@
       : grp.def.name === "style" ? (it => it._pack === "styles.ui-styles" ? ui("seg.live") : (z(it, "type") || ui("seg.other")))
       : null;
     if (segFn) {
+      grp.grid.className = "dp-segs";
       const cats = [], bycat = {};
       for (const it of items) {
         const key = segFn(it);
@@ -750,12 +751,13 @@
           '<span class="dp-badge">' + bycat[cat].length + '</span>' +
           '<span class="dp-badge dp-badge-accent">' + esc(badge) + '</span><span class="dp-cat-sel" data-catsel></span></div>';
         const g2 = document.createElement("div");
-        g2.className = "dp-grid dp-grid-cat";
+        g2.className = "dp-grid";
         for (const it of bycat[cat]) { const entry = mkEntry(grp, it); grp.cards.push(entry); g2.appendChild(entry.el); }
         block.appendChild(g2);
         grp.grid.appendChild(block);
       }
     } else {
+      grp.grid.className = "dp-grid";
       for (const it of items) { const entry = mkEntry(grp, it); grp.cards.push(entry); grp.grid.appendChild(entry.el); }
     }
     grp.grid.appendChild(grp.empty);
