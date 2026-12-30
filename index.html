@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>designpick · 设计方案选择面板</title>
+<meta name="description" content="零构建零依赖的设计方案选择面板：挑风格、动效、图标、字体、配色，导出 DESIGN.md 交给 AI 编码智能体直接实现。">
+<link rel="stylesheet" href="assets/base-demo.css">
+<link rel="stylesheet" href="assets/panel.css">
+</head>
+<body>
+<header class="dp-top">
+  <div class="dp-top-row">
+    <div class="dp-brand">
+      <span class="dp-logo">design<em>pick</em></span>
+      <span class="dp-tag">挑一套设计决策 → 导出 DESIGN.md 给 AI 实现 · Design plan picker, zero build</span>
+    </div>
+    <div class="dp-top-actions">
+      <button class="dp-btn dp-btn-sm" id="dp-combo-jump" type="button">组合预览</button>
+      <button class="dp-btn dp-btn-sm" id="dp-clear" type="button">清空</button>
+      <button class="dp-btn dp-btn-sm dp-btn-primary" id="dp-export" type="button">导出</button>
+    </div>
+  </div>
+  <div class="dp-summary" id="dp-summary"></div>
+</header>
+
+<div class="dp-wrap">
+  <main class="dp-cols" id="dp-main">
+    <div class="dp-loading"><span class="dp-spin" aria-hidden="true"></span><span id="dp-loading-text">正在装载内容 packs…</span></div>
+  </main>
+  <aside class="dp-side" id="dp-side" aria-label="组合预览"></aside>
+</div>
+
+<footer class="dp-foot" id="dp-foot"></footer>
+
+<noscript><p style="padding:24px">designpick 需要启用 JavaScript（本页面为纯静态本地应用，无任何网络依赖）。</p></noscript>
+
+<script src="assets/dp-core.js"></script>
+<script src="packs/registry.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

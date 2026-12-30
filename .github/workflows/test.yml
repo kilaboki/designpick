@@ -1,0 +1,21 @@
+name: test
+on:
+  push:
+    branches: [main, dev-for-ai]
+  pull_request:
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: engine smoke (selection · exclusivity · exporters)
+        run: node scripts/smoke_core.js
+      - name: validate exported DESIGN.md against the official spec
+        run: npx -y @google/design.md@0.5.0 lint work/sample-DESIGN.md
+      - name: headless CLI export path
+        run: |
+          node scripts/dp-cli.js --style glassmorphism --icon tabler --motion m-dots-bounce -o work/cli
+          npx -y @google/design.md@0.5.0 lint work/cli/DESIGN.md
