@@ -21,17 +21,28 @@ window.DP_SOURCES = [
 ```js
 DP.registerPack(
   {
-    id: "icons.my-icons",          // 全局唯一，惯例 <组>.<来源>
-    group: "icon",                 // ★ 互斥组名。同名 group 的所有 pack 合并为一个单选组
-    groupLabel: "图标系列",          // 组显示名（以该组第一个注册的 pack 为准）
-    select: "single",              // single | single-per-category | multi
-    description: "…",              // 组说明，显示在组头
+    id: "icons.my-icons",          // 全局唯一，惯例 <维度>.<来源>
+    group: "icon",                 // ★ 维度 id（见 packs/dimensions.js，15 个预置；写新 id 自动兜底成新维度）
+    groupLabel: "图标系列",          // 仅当维度未在注册表登记时使用
+    select: "single",              // single | single-per-category | multi | override（注册表已登记时以注册表为准）
+    description: "…",              // 维度说明，显示在组头
     attribution: "…",              // 数据来源与许可证（务必写）
+    source: {                      // ★ 导出源指针（DESIGN.md 每条决策都会带上）
+      skill: "my-icons",           //    skill/项目名
+      repo: "https://github.com/…",//    上游仓库
+      path: "icons/<id>/",         //    包内定位（<id> 会被替换成所选条目 id）
+      license: "MIT",
+      agentNote: "直接复用该目录 SVG，不要重画图标"   // 给接收 agent 的执行指令
+    },
     version: "1",
   },
   [ /* items */ ]
 );
 ```
+
+### 层级与互斥（设计律）
+
+**互斥单位决定层级**：维度 tab →（仅 `single-per-category` 有）类别块 → skill 来源块 → 卡片。`single`/`multi`/`override` 维度没有类别层，直接 skill 块。类别块标题取 `item.category`（`single-per-category` 维度必填；motion 的 11 类注册在 `packs/dimensions.js`，新类别先登记再使用，双语标签）。
 
 ### 互斥语义
 

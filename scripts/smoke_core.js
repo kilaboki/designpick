@@ -21,6 +21,7 @@ run(path.join(__dirname, "..", "assets", "dp-core.js"));
 const DP = sandbox.window.DP;
 if (!DP) throw new Error("DP not exported");
 
+run(path.join(__dirname, "..", "packs", "dimensions.js"));
 const src = fs.readFileSync(path.join(__dirname, "..", "packs", "registry.js"), "utf8");
 vm.runInContext(src, sandbox);
 const sources = sandbox.window.DP_SOURCES;
@@ -35,11 +36,11 @@ assert(JSON.stringify(gs) === JSON.stringify(["color", "icon", "motion", "style"
 // style exclusivity across three packs sharing group=style
 DP.choose("style", "aurora");
 assert(DP.getSelected("style").id === "aurora", "select aurora from ui-styles pack");
-DP.choose("style", "d-minimalism-and-swiss-style");
-assert(DP.getSelected("style").id === "d-minimalism-and-swiss-style", "cross-pack selection replaces (single group)");
-DP.choose("style", "d-minimalism-and-swiss-style");
-DP.choose("style", "d-neumorphism");
-assert(DP.getSelected("style").id === "d-neumorphism", "third selection replaces");
+DP.choose("style", "swiss");
+assert(DP.getSelected("style").id === "swiss", "dimension registry select applies");
+DP.choose("style", "swiss");
+DP.choose("style", "glassmorphism");
+assert(DP.getSelected("style").id === "glassmorphism", "third selection replaces");
 
 // icon single
 DP.choose("icon", "lucide");
@@ -47,21 +48,21 @@ assert(DP.getSelected("icon").name === "Lucide", "icon single-select");
 
 // motion single-per-category
 const mAll = DP.items("motion");
-const hover = mAll.filter(i => i.category === "Hover Micro-interaction");
+const hover = mAll.filter(i => i.category === "hover-feedback");
 DP.choose("motion", hover[0].id);
 DP.choose("motion", hover[2].id);
 let msel = DP.getSelected("motion");
-assert(Object.keys(msel).length === 1 && msel["Hover Micro-interaction"].id === hover[2].id, "same category exclusive");
-const scroll = mAll.find(i => i.category === "Scroll Reveal");
+assert(Object.keys(msel).length === 1 && msel["hover-feedback"].id === hover[2].id, "same category exclusive");
+const scroll = mAll.find(i => i.category === "entrance");
 DP.choose("motion", scroll.id);
 msel = DP.getSelected("motion");
 assert(Object.keys(msel).length === 2, "different categories coexist");
 
 // deselect
-DP.choose("style", "d-neumorphism");
+DP.choose("style", "glassmorphism");
 assert(DP.getSelected("style") === null, "re-click deselects");
-DP.choose("style", "d-neumorphism");
-assert(DP.getSelected("style").id === "d-neumorphism", "re-select after deselect");
+DP.choose("style", "glassmorphism");
+assert(DP.getSelected("style").id === "glassmorphism", "re-select after deselect");
 
 // export
 DP.choose("typography", "t-1");
@@ -81,7 +82,7 @@ assert(planEn.designmd.includes("Icon system: "), "en DESIGN.md icon prose");
 assert(planEn.designmd.includes("## Motion & Micro-interaction"), "en DESIGN.md keeps spec section names");
 DP.setLang("zh");
 const toks = JSON.parse(plan.tokens);
-assert(toks.style.id === "d-neumorphism", "tokens json correct style");
+assert(toks.style.id === "glassmorphism", "tokens json correct style");
 assert(toks.motion.length === 2, "tokens json motion count");
 DP.choose("style", "aurora");
 assert(DP.exportPlan().css.includes("--bg:"), "css contains live style tokens");
@@ -90,8 +91,22 @@ assert(plan.css.includes("--primary:"), "css contains color pack tokens");
 assert(plan.designmd.startsWith("---\n"), "DESIGN.md has yaml front matter");
 assert(plan.designmd.includes("## Motion & Micro-interaction"), "DESIGN.md section order per spec");
 assert(plan.designmd.includes("## Do's and Don'ts"), "DESIGN.md ends with do/dont");
+assert(/^# 前端设计方案 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}/m.test(plan.designmd), "H1 title carries export timestamp");
+assert(plan.designmd.includes("<details><summary>") && plan.designmd.includes("design-tokens.json"), "tokens embedded as details block");
+assert(plan.designmd.includes("ui-styles` skill"), "style source pointer present");
+assert(plan.designmd.includes("upstream: https://github.com/buracules/ui-styles"), "upstream repo in pointer");
+assert(plan.designmd.includes("### 弹层与展开") || plan.designmd.includes("### Overlay"), "empty motion category rendered from taxonomy");
 assert(/motion:\n  hover/.test(plan.designmd), "DESIGN.md motion tokens emitted");
 assert(plan.designmd.includes("## Components") && plan.designmd.includes("Lucide"), "DESIGN.md icon mapping");
+// v2: dimension registry + taxonomy + single-file export
+assert(DP.dims().length >= 15, "15+ dimensions registered (reserved included)");
+const mg = DP.groups().find(x => x.name === "motion");
+assert(mg && mg.categories && Object.keys(mg.categories).length === 11, "motion has 11-category taxonomy");
+assert(DP.groups().some(x => x.name === "style" && x.select === "single"), "style dimension single from registry");
+assert(!DP.groups().some(x => x.name === "layout"), "reserved dims without content stay hidden");
+assert(DP.items("style").some(i => i.deep && i.deep.promptKeywords), "live cards carry merged deep material");
+assert(DP.items("style").every(i => !i.id.startsWith("d-")), "deep option ids retired from style group");
+assert(DP.items("motion").every(i => i.categoryLabel && i.categoryLabel.zh), "motion presets carry bilingual category labels");
 fs.mkdirSync(path.join(__dirname, "..", "work"), { recursive: true });
 fs.writeFileSync(path.join(__dirname, "..", "work", "sample-DESIGN.md"), plan.designmd);
 fs.writeFileSync(path.join(__dirname, "..", "work", "sample-plan.md"), plan.md);

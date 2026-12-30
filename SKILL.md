@@ -14,21 +14,25 @@ This repository IS the skill. It is a zero-build, zero-dependency static panel
 **"帮我选个设计风格 / 出一份设计方案 / 生成 DESIGN.md"**
 
 1. Prefer the panel when the user wants to look and click: tell them to open
-   `index.html` (double-click works). Groups are mutually exclusive (one style,
-   one icon set, one tier per motion category); Export button writes
-   `DESIGN.md`, `design-plan.md`, `design-tokens.json`, `design-tokens.css`.
+   `index.html` (double-click works). Dimensions are exclusive per the registry
+   in `packs/dimensions.js` (style single, motion one-per-category, icons
+   single, color optional-override, components multi); Export writes one
+   `DESIGN.md` — YAML tokens + per-decision **source pointers** (skill name,
+   local path, upstream repo) + embedded machine-readable tokens.
 2. Go headless when the user asks YOU to produce it directly:
    ```bash
-   node scripts/dp-cli.js --list                       # all option ids per group
-   node scripts/dp-cli.js --style aurora --icon lucide \
+   node scripts/dp-cli.js --list
+   node scripts/dp-cli.js --style glassmorphism --icon lucide \
         --motion m-hover-lift,m-reveal-fade --lang zh -o .
-   npx @google/design.md lint DESIGN.md                # optional spec check
+   npx @google/design.md lint DESIGN.md
    ```
-   `--lang zh|en|auto` picks prose language (auto = system locale).
-3. Read the generated `DESIGN.md` yourself and implement the UI accordingly:
-   YAML front matter = normative tokens; prose sections = rationale. Follow the
-   Do's and Don'ts section (self-hosted icons/fonts, transform/opacity-only
-   motion, reduced-motion support, contrast ≥ 4.5:1).
+   `--lang zh|en|auto` picks prose language (auto = system locale); `--full`
+   additionally writes design-plan.md / design-tokens.{json,css}.
+3. **Honor the source pointers**: implement by loading/reusing the pointed
+   skill assets (local dir or upstream repo) — do not reinvent styles the
+   plan already points at. Fall back to tokens + notes only when an asset is
+   unavailable. Follow the Do's and Don'ts section (self-hosted icons/fonts,
+   transform/opacity-only motion, reduced-motion support, contrast ≥ 4.5:1).
 
 ## When asked to add/remove design content
 

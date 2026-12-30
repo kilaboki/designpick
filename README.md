@@ -1,25 +1,32 @@
 # designpick
 
-**A visual decision board for design direction — pick a style, motion, icons, type and colors by *looking*, then export a spec-compliant [`DESIGN.md`](https://github.com/google-labs-code/design.md) your coding agent can build from.**
+**A design-skill routing board — browse the design options your skills already offer, pick them visually with exclusive groups, and export a single spec-compliant [`DESIGN.md`](https://github.com/google-labs-code/design.md) that tells any coding agent exactly which skill assets to use.**
 
 No build step. No dependencies. Double-click `index.html`.
+
+## The idea
+
+designpick is a **picker, not an asset factory**. Every option in the panel points at a real design skill / open-source design asset you (or anyone) already have — the panel previews it faithfully, you pick, and the export is one `DESIGN.md` whose decisions carry **source pointers** (skill name, local path, upstream repo + license). The receiving agent reuses those assets instead of inventing styles from scratch: fewer tokens, consistent output, no model-quality lottery.
 
 ![what you get](docs/hero.svg)
 
 ## Why
 
-Handing "make it look good" to an AI agent produces slop. Handing it a design brief you *chose visually* produces your design. designpick ships 400+ curated, researched design options — 107 visual styles (18 of them rendered **live** on the same component set), 17 motion presets (each plays in-panel), 12 icon sets (real SVGs, not names), 74 font pairings, 192 color systems — grouped with **mutually exclusive selection** (one style, one icon set; one tier per motion category). One click exports everything an agent needs.
+Handing "make it look good" to an AI agent produces slop. Handing it a design brief you *chose visually* — with pointers to real, previewed assets — produces your design. Content is organized by a fixed **dimension taxonomy** (visual style, layout, components, motion, icons, typography, color, illustration, charts, imagery, brand, voice, density, dark mode, a11y — 15 dimensions, 4 selection semantics: `single` / `single-per-category` / `multi` / `override`). Hierarchy rule: dimension tab → category blocks (only where the dimension is per-category exclusive) → skill source blocks → cards. Reserved dimensions stay hidden until a pack mounts content for them, so third-party skill types plug in with zero code changes.
+
+Shipped content: 18 live-CSS visual styles (rendered on one component set, each augmented with merged research material: AI prompt keywords, checklists, design variables), 17 motion presets mapped into an 11-category motion taxonomy, 12 icon sets × 14 real SVG samples, 74 font pairings, 192 color systems.
 
 ## Workflow
 
 ```
 clone → open index.html → click through previews → pick (groups are exclusive)
-      → Export → DESIGN.md + design-plan.md + design-tokens.{json,css}
+      → Export → DESIGN.md (single file: YAML tokens + per-decision source
+        pointers + embedded machine-readable tokens; H1 carries export timestamp)
       → drop DESIGN.md into your project → any agent (Claude Code, Codex,
-        Cursor, ZCode, Jules…) builds the UI from it
+        Cursor, ZCode, Jules…) loads the pointed skills/assets and builds
 ```
 
-The export follows the open **DESIGN.md** format by Google Labs: machine-readable YAML tokens (`colors`, `typography`, `rounded`, `spacing`, `motion`, `components`) + human-readable rationale sections. Self-check it with the official linter:
+The export follows the open **DESIGN.md** format by Google Labs: machine-readable YAML tokens (`colors`, `typography`, `rounded`, `spacing`, `motion`, `components`) + human-readable rationale sections, plus designpick's source-pointer contract. Self-check with the official linter:
 
 ```bash
 npx @google/design.md lint DESIGN.md
@@ -27,15 +34,17 @@ npx @google/design.md lint DESIGN.md
 
 ## What's inside (all pluggable)
 
-| Group | Selection | Content | Source |
+| Dimension | Selection | Content | Source pointer |
 |---|---|---|---|
-| 视觉风格 Styles | single | 18 live-CSS styles rendered on one component set + 89 deep styles with AI prompt keywords/checklists | [buracules/ui-styles](https://github.com/buracules/ui-styles) (MIT), [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) data |
-| 动效预设 Motion | single per category | 17 GSAP presets across 6 categories, each playable in-panel via WAAPI previews | ui-ux-pro-max motion data |
-| 图标系列 Icons | single | 12 open-source sets × 14 real inline SVG samples + usage rules + licenses | [@iconify-json](https://github.com/iconify/iconify) collections |
-| 字体搭配 Typography | single | 74 heading×body pairings with Google Fonts links | ui-ux-pro-max typography data |
-| 配色方案 Colors | single | 192 product-type token palettes (Primary/on-primary/…) | ui-ux-pro-max colors data |
+| 视觉风格 Styles | single | 18 live-CSS styles rendered on one component set, each augmented with merged research material (AI prompt keywords / checklists / design vars) | `ui-styles` skill → buracules/ui-styles (MIT) |
+| 动效预设 Motion | single **per category** (11-category taxonomy, 7 currently filled) | 17 GSAP presets, each plays in-panel | `ui-ux-pro-max motion` data |
+| 图标系列 Icons | single | 12 open-source sets × 14 real inline SVG samples + usage rules + licenses | `@iconify-json` collections |
+| 字体搭配 Typography | single | 74 heading×body pairings with Google Fonts links | `ui-ux-pro-max typography` |
+| 配色方案 Colors | optional override (inherits the style palette when unset) | 192 product-type token palettes | `ui-ux-pro-max colors` |
 
-**Add or remove content = edit one line in [`packs/registry.js`](packs/registry.js).** Any open-source design gallery can become a pack — see [docs/adding-a-pack.md](docs/adding-a-pack.md), and the `scripts/gen_*.py` generators that produced the shipped packs from upstream data.
+10 more dimensions (layout, components, illustration, charts, imagery, brand, voice, density, dark mode, a11y) are pre-registered and stay hidden until content mounts — third-party skill types plug in with zero code changes.
+
+**Add or remove content = edit one line in [`packs/registry.js`](packs/registry.js).** Any open-source design gallery can become a pack — declare its `source` pointer and it appears under the right dimension/category/skill hierarchy. See [docs/adding-a-pack.md](docs/adding-a-pack.md) and the `scripts/gen_*.py` generators that produced the shipped packs from upstream data.
 
 ## Languages
 

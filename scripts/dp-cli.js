@@ -54,7 +54,5 @@ const plan = DP.exportPlan();
 const out = getOpt("o") || ".";
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, "DESIGN.md"), plan.designmd);
-fs.writeFileSync(path.join(out, "design-plan.md"), plan.md);
-fs.writeFileSync(path.join(out, "design-tokens.json"), plan.tokens);
-fs.writeFileSync(path.join(out, "design-tokens.css"), plan.css);
-console.log(`wrote DESIGN.md, design-plan.md, design-tokens.json, design-tokens.css -> ${out}`);
+if (argv.includes("--full")) { fs.writeFileSync(path.join(out, "design-plan.md"), plan.md); fs.writeFileSync(path.join(out, "design-tokens.json"), plan.tokens); fs.writeFileSync(path.join(out, "design-tokens.css"), plan.css); }
+console.log(`wrote DESIGN.md${argv.includes("--full") ? " (+plan/tokens/css)" : ""} -> ${out}`);
