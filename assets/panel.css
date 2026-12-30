@@ -360,6 +360,7 @@ input { font: inherit; color: inherit; }
 }
 .dp-hid-mark svg { width: 18px; height: 18px; }
 .dp-warn-note { color: var(--dp-err); }
+.dp-gen-note { margin-top: 6px; font-size: 12px; color: var(--dp-ink3); border: 1px solid var(--dp-line); border-radius: var(--dp-r1); padding: 6px 9px; }
 
 /* ---------- 动效 category 分块 ---------- */
 .dp-catgroup { margin-bottom: 26px; }

@@ -56,8 +56,8 @@
       "cat.exclusive": "$n 选 1 · 互斥", "cat.none": "未选", "cat.whole": "全组仅选 1",
       "seg.live": "实时演示 · 同一组件渲染", "seg.other": "其他",
       "card.replaceable": "可替换", "card.replaceTip": "选择将替换「$c」",
-      "tag.datatype": "数据型 · 无实时演示",
-      "tag.datatypeTip": "该风格来自研究数据集：含 AI prompt 关键词、CSS 技术要点与实现清单，详情与导出照常可用；仅无内联 CSS 实时演示。",
+      "tag.datatype": "简化预览", "d.genPreview": "预览说明 Preview note",
+      "tag.datatypeTip": "预览由数据集 tokens 与质感规则生成，非该风格完整实现；完整规格见详情与导出。",
       "hidden.note": "所选「$n」来自已隐藏的内容包",
       "combo.title": "你的项目会长这样", "combo.nSel": "$n 项已选", "combo.live": "实时合成", "combo.motionN": "动效 $n 条",
       "combo.emptyTitle": "组合预览：还没开始",
@@ -66,6 +66,7 @@
       "combo.colorFollow": "配色 跟随风格 $s", "combo.colorOverride": "配色 覆写为 $c（风格色被替换）",
       "combo.foot": "；点导出拿 DESIGN.md / tokens.css 交给 AI 编码智能体。",
       "combo.noteNoCss": "注：该风格为描述型数据（无内联 CSS），样张按中性基座呈现，导出内容不受影响。",
+      "combo.noteGenerated": "注：样张预览由数据集 tokens 与质感规则生成（简化预览），完整规格以导出为准。",
       "combo.noteNoIcon": "注：未选图标系列，导航暂用文字链接。",
       "combo.noteNoHover": "注：hover 类动效选中后会应用到下方样张卡片。",
       "combo.noteRM": "系统偏好 reduced-motion：hover 动效已停用。",
@@ -132,8 +133,8 @@
       "cat.exclusive": "1 of $n · exclusive", "cat.none": "none", "cat.whole": "1 pick across the whole group",
       "seg.live": "Live demos · same component set", "seg.other": "Other",
       "card.replaceable": "replaceable", "card.replaceTip": "Selecting replaces \"$c\"",
-      "tag.datatype": "data-only · no live preview",
-      "tag.datatypeTip": "This style comes from a research dataset: AI prompt keywords, CSS notes and a checklist — details and export work; only the live CSS demo is absent.",
+      "tag.datatype": "Generated preview", "d.genPreview": "Preview note",
+      "tag.datatypeTip": "Preview generated from dataset tokens and texture rules — not the style's full implementation; see details and export for the complete spec.",
       "hidden.note": "\"$n\" comes from a hidden pack",
       "combo.title": "Your product, previewed", "combo.nSel": "$n selected", "combo.live": "live", "combo.motionN": "$n motion presets",
       "combo.emptyTitle": "Combo preview: nothing yet",
@@ -142,6 +143,7 @@
       "combo.colorFollow": "Colors follow style $s", "combo.colorOverride": "Colors overridden by $c (style palette replaced)",
       "combo.foot": " — hit Export to hand DESIGN.md / tokens.css to your AI coding agent.",
       "combo.noteNoCss": "Note: descriptive style (no inline CSS) — specimen shows the neutral base; exports are unaffected.",
+      "combo.noteGenerated": "Note: the specimen preview is generated from dataset tokens and texture rules (simplified); the export carries the full spec.",
       "combo.noteNoIcon": "Note: no icon set selected — nav keeps text links.",
       "combo.noteNoHover": "Note: pick a hover motion to see it applied on the specimen cards.",
       "combo.noteRM": "System prefers reduced motion: hover effects disabled.",
@@ -572,7 +574,7 @@
     card.setAttribute("aria-label", fmt("aria.viewDetail", { n: z(it, "name") }));
     const pv = it._pv();
     if (pv) {
-      if (it.preview && it.preview.type === "swatch") {
+      if (it.preview && it.preview.generated) {
         const t = document.createElement("span");
         t.className = "dp-pv-tag"; t.textContent = ui("tag.datatype"); t.title = ui("tag.datatypeTip");
         pv.appendChild(t);
@@ -976,6 +978,7 @@
   function detailSections(g, it) {
     const out = [];
     if (it.tagline) out.push(sec(ui("d.tagline"), '<p style="color:var(--dp-ink)">' + esc(z(it, "tagline")) + "</p>"));
+    if (it.preview && it.preview.generated) out.push(sec(ui("d.genPreview"), '<p class="dp-gen-note">' + esc(ui("tag.datatypeTip")) + "</p>"));
     if (it.description) out.push(sec(ui("d.desc"), "<p>" + esc(z(it, "description")) + "</p>"));
     const kv = [];
     if (it.era) kv.push([ui("d.era"), z(it, "era")]);
@@ -1197,6 +1200,7 @@
     if (hnote) html += "<br><span class=\"dp-warn-note\">" + esc(hnote) + "</span>";
     if (co) html += ' <button type="button" class="dp-btn dp-btn-ghost dp-btn-sm" id="dp-combo-clearx" style="padding:0 6px">' + esc("× " + ui("sum.clearOverride")) + "</button>";
     if (!live && st) html += "<br>" + esc(ui("combo.noteNoCss"));
+    else if (live && st.preview.generated) html += "<br>" + esc(ui("combo.noteGenerated"));
     if (!ic) html += "<br>" + esc(ui("combo.noteNoIcon"));
     if (!mo.some(m => m.preview && (m.preview.kind === "card-lift" || m.preview.kind === "card-tilt"))) html += "<br>" + esc(ui("combo.noteNoHover"));
     html += "</div></div>";
