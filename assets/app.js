@@ -76,7 +76,7 @@
       "mv.play": "播放", "mv.pause": "暂停", "mv.playPause": "播放 / 暂停", "mv.replay": "重播",
       "mv.rmPaused": "reduced-motion：已暂停", "mv.rmPlayTitle": "播放（系统偏好已暂停自动播放）",
       "lab.hintHover": "把鼠标移入舞台体验；移出即回弹", "lab.hintMousemove": "在舞台内移动鼠标体验倾斜跟随",
-      "lab.hintScrub": "滚动下方容器，动效随滚动位置联动", "lab.hintReplay": "点「重播」完整体验一次入场",
+      "lab.hintScrub": "自动循环模拟滚动进场（数据语义仍为 scroll scrub）", "lab.hintReplay": "点「重播」完整体验一次入场",
       "lab.hintAuto": "自动循环播放，可用下方控制条", "lab.reset": "重置", "lab.esc": "Esc 关闭",
       "toast.preset": "已载入示例组合，可逐个替换", "toast.content": "内容", "toast.copied": "$l已复制",
       "toast.copyFail": "复制失败：请在详情中手动选择复制", "toast.downloaded": "已下载 $f"
@@ -152,7 +152,7 @@
       "mv.play": "Play", "mv.pause": "Pause", "mv.playPause": "Play / pause", "mv.replay": "Replay",
       "mv.rmPaused": "reduced-motion: paused", "mv.rmPlayTitle": "Play (autoplay paused per system preference)",
       "lab.hintHover": "Hover the stage to feel it; leave to spring back", "lab.hintMousemove": "Move the cursor across the stage",
-      "lab.hintScrub": "Scroll the container — the effect is tied to scroll position", "lab.hintReplay": "Hit Replay to run the entrance once",
+      "lab.hintScrub": "Auto-loops the scroll-in (data semantics stay scroll scrub)", "lab.hintReplay": "Hit Replay to run the entrance once",
       "lab.hintAuto": "Loops automatically; use the controls below", "lab.reset": "Reset", "lab.esc": "Esc to close",
       "toast.preset": "Example combo loaded — swap any part", "toast.content": "Content", "toast.copied": "$l copied",
       "toast.copyFail": "Copy failed — select and copy manually in the detail panel", "toast.downloaded": "Downloaded $f"
@@ -405,7 +405,8 @@
     pv.innerHTML = html;
     const q = s => pv.querySelector(s);
     const anims = [];
-    const auto = it.triggerKind === "auto";
+    const scrubKind = k === "scrub-reveal" || k === "parallax";
+    const auto = it.triggerKind === "auto" || scrubKind;
     let stopped = false, timer = 0;
     const A = (el, kf, opt) => { const a = el.animate(kf, Object.assign({ fill: "forwards", easing: cubic(it), duration: dur(it) }, opt)); anims.push(a); return a; };
 
@@ -420,10 +421,25 @@
       if (k === "pop-grid") staggerSeq('[data-t="seq"]', () => [{ opacity: 0, transform: "scale(" + (sp.scale || .9) + ") translateY(" + (sp.ty || 12) + "px)" }, { opacity: 1, transform: "none" }]);
       if (k === "split-text") staggerSeq('[data-t="seq"]', () => [{ transform: "translateY(105%)" }, { transform: "none" }], sp.stagger || 25);
       if (k === "dots") staggerSeq('[data-t="seq"]', () => [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }, { transform: "translateY(0)" }], 150);
-      if (k === "scrub-reveal" || k === "parallax") setScrub(pv._p == null ? .35 : pv._p);
     }
     function autoLoop() {
       if (timer) { clearTimeout(timer); clearInterval(timer); timer = 0; }
+      if (scrubKind) {
+        const CY = 3600, RAMP = 2200, FADE = 500;
+        let t0 = 0, raf = 0;
+        const tick = t => {
+          if (stopped) return;
+          if (!t0) t0 = t;
+          const el = (t - t0) % CY;
+          setScrub(el < RAMP ? el / RAMP : el < CY - FADE ? 1 : (CY - el) / FADE);
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        const stopRaf = () => { cancelAnimationFrame(raf); };
+        const prevStop = pv._stop;
+        pv._stop = () => { stopRaf(); prevStop(); };
+        return;
+      }
       if (k === "shimmer") pv.querySelectorAll('[data-t="sk"]').forEach((el, i) => { const a = el.animate([{ backgroundPosition: "200% 0" }, { backgroundPosition: "-200% 0" }], { duration: 1600, delay: i * 120, iterations: Infinity, easing: "linear", fill: "both" }); anims.push(a); });
       if (k === "dots") pv.querySelectorAll('[data-t="seq"]').forEach((el, i) => { const a = el.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + (big ? -18 : -8) + "px)" }, { transform: "translateY(0)" }], { duration: 720, delay: i * 160, iterations: Infinity, easing: cubic(it), fill: "both" }); anims.push(a); });
       if (k === "route-change") {
@@ -471,34 +487,7 @@
       }
       if (k === "parallax") pv.querySelectorAll('[data-t="pl"]').forEach((el, i) => { el.style.transform = "translateY(" + ((p - .5) * (40 + i * 26)) + "px)"; });
     }
-    if (k === "scrub-reveal" || k === "parallax") {
-      if (big) {
-        const sc = document.createElement("div");
-        sc.className = "mv-scroll";
-        sc.innerHTML = '<div class="mv-scroll-inner"></div>';
-        pv.appendChild(sc);
-        sc.addEventListener("scroll", () => {
-          const m = sc.scrollHeight - sc.clientHeight;
-          setScrub(m > 0 ? sc.scrollTop / m : 1);
-        }, { passive: true });
-      } else {
-        const bar = document.createElement("div");
-        bar.className = "mv-scrub";
-        bar.setAttribute("data-nodetail", "");
-        bar.innerHTML = '<span class="rail"><span class="fill"></span><span class="knob"></span></span>';
-        pv.appendChild(bar);
-        const rail = bar.querySelector(".rail");
-        let sx = 0;
-        const move = e => {
-          if (Math.abs(e.clientX - sx) > 4) dragged = true;
-          const r = rail.getBoundingClientRect();
-          setScrub(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
-        };
-        bar.addEventListener("pointerdown", e => { dragged = false; sx = e.clientX; bar.setPointerCapture(e.pointerId); move(e); });
-        bar.addEventListener("pointermove", e => { if (e.buttons) move(e); });
-      }
-      setScrub(.35);
-    }
+    if (scrubKind) setScrub(RM.matches ? 1 : 0);
     if (k === "card-lift") {
       const t = q('[data-t="target"]');
       let cur = null;
@@ -511,10 +500,10 @@
         if (RM.matches) return;
         const r = pv.getBoundingClientRect();
         const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5;
-        t.style.transition = "transform " + dur(it) + "ms " + cubic(it);
-        t.style.transform = "rotateX(" + (-dy * (sp.maxDeg || 6) * 2) + "deg) rotateY(" + (dx * (sp.maxDeg || 6) * 2) + "deg)";
+        t.style.transform = "perspective(320px) rotateX(" + (-dy * (sp.maxDeg || 6) * 2) + "deg) rotateY(" + (dx * (sp.maxDeg || 6) * 2) + "deg) translateZ(16px)";
+        t.style.boxShadow = "0 14px 28px rgba(20,19,18,.18)";
       });
-      pv.addEventListener("mouseleave", () => { t.style.transform = ""; });
+      pv.addEventListener("mouseleave", () => { t.style.transform = ""; t.style.boxShadow = ""; });
     }
 
     /* control model shared by the card hover-bar and the lab modal */
@@ -539,7 +528,8 @@
         playing = auto && !RM.matches;
         if (playBtn) playBtn.innerHTML = playing ? IC.pause : IC.play;
       },
-      replay() { playOnce(); }
+      replay() { playOnce(); },
+      playing() { return playing; }
     };
     pv._ctl = ctl;
     if (auto && !RM.matches) { autoLoop(); playing = true; }
@@ -561,7 +551,7 @@
         n.textContent = ui("mv.rmPaused");
         pv.appendChild(n);
       }
-      const note = { hover: ui("mv.hover"), mousemove: ui("mv.mousemove"), scrub: ui("mv.scrub") }[it.triggerKind];
+      const note = { hover: ui("mv.hover"), mousemove: ui("mv.mousemove") }[it.triggerKind];
       if (note) { const n = document.createElement("span"); n.className = "mv-note"; n.textContent = note; pv.appendChild(n); }
     }
     pv._stop = function () {
@@ -1087,8 +1077,8 @@
       '<div class="dp-modal-head"><div style="min-width:0"><h3 class="dp-modal-title" id="dp-lab-title">' + esc(z(it, "name")) + '</h3><div class="dp-drawer-sub">' + esc(it.trigger + " · " + it.duration + " · " + it.easing + (it.cubic ? "（" + it.cubic + "）" : "")) + "</div></div>" +
       '<button type="button" class="dp-btn dp-btn-sm" data-pick style="margin-left:auto;flex:none"></button>' +
       '<button type="button" class="dp-x" data-close aria-label="' + esc(ui("btn.close")) + '">' + IC.x + "</button></div>" +
-      '<div class="dp-lab-body"><div class="dp-lab-stage" id="dp-lab-stage"></div></div>' +
-      '<div class="dp-lab-foot"><span class="dp-lab-hint" id="dp-lab-hint"></span><span class="dp-lab-ctl" id="dp-lab-ctl"></span></div></div>';
+      '<div class="dp-lab-body"><div class="dp-lab-stage" id="dp-lab-stage"><div class="dp-lab-ctl" id="dp-lab-ctl"></div></div></div>' +
+      '<div class="dp-lab-foot"><span class="dp-lab-hint" id="dp-lab-hint"></span></div></div>';
     document.body.appendChild(wrap);
     const lab = wrap.querySelector(".dp-lab");
     const stage = wrap.querySelector("#dp-lab-stage");
@@ -1098,9 +1088,14 @@
     const hintKey = { hover: "lab.hintHover", mousemove: "lab.hintMousemove", scrub: "lab.hintScrub", replay: "lab.hintReplay", auto: "lab.hintAuto" }[it.triggerKind];
     wrap.querySelector("#dp-lab-hint").textContent = (hintKey ? ui(hintKey) : "") + " · " + ui("lab.esc");
     const ctlBox = wrap.querySelector("#dp-lab-ctl");
-    const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dp-btn dp-btn-sm"; b.textContent = label; b.addEventListener("click", fn); return b; };
-    if (pv._ctl.kind === "auto") { ctlBox.appendChild(mk(ui("mv.playPause"), () => pv._ctl.toggle())); ctlBox.appendChild(mk(ui("lab.reset"), () => pv._ctl.reset())); }
-    if (pv._ctl.kind === "replay") ctlBox.appendChild(mk(ui("mv.replay"), () => pv._ctl.replay()));
+    const mk = (title, inner, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dp-mv-btn"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = inner; b.addEventListener("click", fn); return b; };
+    if (pv._ctl.kind === "auto") {
+      const pb = mk(ui("mv.playPause"), IC.pause, () => { pv._ctl.toggle(); pb.innerHTML = pv._ctl.playing() ? IC.pause : IC.play; });
+      pb.innerHTML = pv._ctl.playing() ? IC.pause : IC.play;
+      ctlBox.appendChild(pb);
+      ctlBox.appendChild(mk(ui("lab.reset"), IC.replay, () => pv._ctl.reset()));
+    }
+    if (pv._ctl.kind === "replay") ctlBox.appendChild(mk(ui("mv.replay"), IC.replay, () => pv._ctl.replay()));
     const pick = wrap.querySelector("[data-pick]");
     const syncPick = () => { pick.textContent = selectedIds(g).has(it.id) ? ui("btn.unchoose") : fmt("btn.chooseCat", { c: z(it, "category") }); };
     syncPick();
