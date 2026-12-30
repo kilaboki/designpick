@@ -1,7 +1,7 @@
 // designpick headless CLI — generate a design plan / DESIGN.md without a browser.
 // Usage:
 //   node scripts/dp-cli.js --list
-//   node scripts/dp-cli.js --style <id> --icon <id> --motion <id>,<id> --typography <id> --color <id> -o out/
+//   node scripts/dp-cli.js --style <id> --icon <id> --motion <id>,<id> --typography <id> --color <id> [--lang zh|en|auto] -o out/
 // Loads dp-core.js + all registered packs under Node with browser stubs (same
 // code path as the panel). Run --list to see available ids per group.
 const fs = require("fs");
@@ -48,6 +48,8 @@ if (mot) mot.split(",").forEach(id => { if (DP.item("motion", id)) { DP.choose("
 
 if (!n) { console.error("nothing selected — use --style/--icon/--motion/--typography/--color or --list"); process.exit(1); }
 
+const lang = getOpt("lang");
+if (lang && lang !== "auto") DP.setLang(lang === "zh" || lang === "en" ? lang : (process.exit("--lang must be zh|en|auto"), "zh"));
 const plan = DP.exportPlan();
 const out = getOpt("o") || ".";
 fs.mkdirSync(out, { recursive: true });

@@ -37,6 +37,10 @@ npx @google/design.md lint DESIGN.md
 
 **Add or remove content = edit one line in [`packs/registry.js`](packs/registry.js).** Any open-source design gallery can become a pack — see [docs/adding-a-pack.md](docs/adding-a-pack.md), and the `scripts/gen_*.py` generators that produced the shipped packs from upstream data.
 
+## Languages
+
+The panel ships **two interfaces: English (original) and 中文 (translated)**, switchable from the top bar. The default follows your browser language (`navigator.language` starting with `zh` → Chinese, otherwise English); a manual choice is remembered. Exports follow the panel language — an English panel produces an English `DESIGN.md`/`design-plan.md`, a Chinese panel produces Chinese prose (tokens, font names and prompt keywords stay English in both, since agents execute them). Headless: `node scripts/dp-cli.js --lang zh|en|auto …` (auto = system locale). Content packs may carry a `zh` field per item for translated details; missing fields fall back to the original.
+
 ## Using it with your agent
 
 - **You**: pick in the panel, export, put `DESIGN.md` at your project root, say "build the app".

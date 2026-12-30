@@ -16,6 +16,20 @@
   const order = [];            // group insertion order
   const listeners = new Set();
   const LS_KEY = "designpick.selection.v1";
+  const LS_LANG = "designpick.lang";
+  const detectLang = () => {
+    try {
+      const saved = localStorage.getItem(LS_LANG);
+      if (saved === "zh" || saved === "en") return saved;
+    } catch (e) {}
+    try {
+      const nav = (typeof navigator !== "undefined" && (navigator.language || (navigator.languages || [])[0])) || "";
+      const env = (typeof process !== "undefined" && process.env && (process.env.LANG || process.env.LANGUAGE || process.env.LC_ALL)) || "";
+      const intl = (typeof Intl !== "undefined" && Intl.DateTimeFormat().resolvedOptions().language) || "";
+      return /^zh/i.test(nav || env || intl) ? "zh" : "en";
+    } catch (e) { return "en"; }
+  };
+  let lang = detectLang();
   let sel = {};                // group -> itemId | {category:itemId}
 
   function registerPack(meta, items) {
@@ -92,12 +106,18 @@
   }
 
   function clear() { sel = {}; fire(); }
+  function setLang(l) {
+    if (l === "zh" || l === "en") { lang = l; try { localStorage.setItem(LS_LANG, l); } catch (e) {} }
+    else { lang = detectLang(); try { localStorage.removeItem(LS_LANG); } catch (e) {} }
+    fire();
+  }
+  const getLang = () => lang;
   const hasSelection = () => Object.keys(sel).length > 0;
 
   /* ---------- export ---------- */
   const esc = s => String(s == null ? "" : s).trim();
   // zh-first field access: item.zh may hold Chinese overrides for human-readable fields
-  const z = (it, f) => (it && it.zh && it.zh[f] != null && it.zh[f] !== "") ? it.zh[f] : (it ? it[f] : "");
+  const z = (it, f) => (lang === "zh" && it && it.zh && it.zh[f] != null && it.zh[f] !== "") ? it.zh[f] : (it ? it[f] : "");
   const zlist = (it, f) => {
     const v = z(it, f);
     if (Array.isArray(v)) return v;
@@ -105,130 +125,220 @@
     return v ? [v] : [];
   };
 
+  const T = {
+    zh: {
+      title: "# 前端设计方案 / Design Plan",
+      intro: "> 由 designpick 面板导出于 {d}。这是给 AI 编码智能体（Claude Code / Codex / Cursor / ZCode 等）的设计实施契约：实现界面时必须遵循以下风格、动效、图标、字体与配色决策。",
+      sum: "## 0. 一句话摘要",
+      styleSec: "## 1. 视觉风格：", motionSec: "## 2. 动效规范（{n} 类）", iconSec: "## 3. 图标系列：",
+      typoSec: "## 4. 字体搭配：", colorSec: "## 5. 配色方案：", engSec: "## 6. 工程验收底线（不论上面选了什么都必须满足）",
+      tone: "定调：", era: "年代/源流：", cx: "复杂度：", kw: "关键词：", pc: "主色：", sc: "辅助色：",
+      fx: "效果与动效基调：", for: "适用：", avoid: "不适用/回避：", note: "注意：", feats: "风格特征：",
+      pal: "色板：", prompt: "AI prompt 关键词（可直接用于生图/文案上下文）：", cssk: "CSS/技术要点：",
+      chk: "实现清单：", recipe: "关键 CSS 配方：", vars: "设计变量（CSS custom properties）：",
+      modes: "明暗模式：light {a} / dark {b} / 移动端 {c} / 无障碍 {d}",
+      nfonts: "风格原生字体（可选）：", nfontsTip: "（正式项目以字体搭配章节为准）",
+      trig: "触发：", dur: "时长：", ease: "缓动：", do: "要点：", dont: "禁忌：", perf: "性能注记：", fw: "框架注意：",
+      motionRule: "全局硬规则：只动画 transform/opacity（禁 width/height/margin 动画）；所有动效尊重 `prefers-reduced-motion`；弹层/过渡 0.2~0.3s。",
+      style: "风格：", count: "数量：", lic: "许可：", install: "安装：", gallery: "画廊：", pos: "定位：",
+      rules: "使用规则：", mapping: "代表图标映射（语义 → {n} 图标名）：", sem: "语义", iconCol: "图标",
+      iconRule: "图标纪律：SVG 本地托管（禁依赖 CDN，断网会退化成方框）；禁 emoji 当图标；图标按钮必须有可访问名称（aria-label 或 tooltip）；全站只用这一套图标系。",
+      heading: "标题：", body: "正文：", category: "类别：", mood: "气质：", notes: "注记：",
+      gfonts: "Google Fonts：", gfontsTip: "（生产环境建议本地托管 woff2）", tw: "Tailwind 配置：",
+      valHead: "值",
+      eng1: "图标/字体本地托管，禁止运行时依赖境外 CDN；", eng2: "动效只用 transform/opacity，支持 `prefers-reduced-motion`；",
+      eng3: "文本对比度 ≥ 4.5:1，可点击元素有可见 focus 态；", eng4: "风格一致性优先于图标数量：宁可少图标，也不混用两套图标系；",
+      eng5: "用兜底默认值掩盖配置缺失是缺陷（错误要暴露，不要静默降级）。",
+      footer: "导出器：designpick（本文件的机读版见 tokens.json）",
+      pStyle: "视觉风格用「{v}」", pMotion: "动效整体走 {v}", pIcon: "图标统一用 {v}", pTypo: "字体用 {v}", pColor: "配色以「{v}」方案为准",
+      dmNoStyle: "未选择风格——仅应用下方 tokens。", dmColorsNote: "全部语义色值已声明在 front matter 的 colors 组；引用 token，不要硬编码 hex。",
+      dmColorsInherit: "颜色沿用所选风格的默认值。",
+      dmTypo: "搭配「{n}」（{c}）：标题字体 **{h}**，正文字体 **{b}**。", dmMood: "气质：{v}。",
+      dmGfonts: "Google Fonts: {u} —— 生产环境请本地托管 woff2（禁止运行时依赖 CDN）。",
+      dmTypoFallback: "使用 front matter 的 typography 组；全站最多一套标题字体 + 一套正文字体。",
+      dmLayout: "布局与密度要点：{v}", dmLayoutFallback: "工具类产品用高密度网格，营销页留白充分；只用一套间距刻度。",
+      dmElev: "（阴影/模糊/层级严格跟随上述风格；不得混用两套高度体系）",
+      dmElevFallback: "单一 elevation 阶梯；仅在深度表达层级处使用阴影。",
+      dmShapes: "圆角跟随风格 token（sm 4px / md {r}）；同一视图内禁混圆角与直角。", dmShapesFallback: "全站只用一套圆角刻度。",
+      dmMotionRule: "所有动画只允许 transform/opacity（禁 width/height/margin 动画）。必须尊重 `prefers-reduced-motion`：跳过非必要动效并直接渲染终态。弹层与路由转场控制在 0.2–0.6s。",
+      dmMotionFallback: "默认刻度：悬停反馈 150–250ms，入场显现 300–500ms，路由转场 200–600ms，缓动统一 ease-out 系。",
+      dmIcon: "图标体系：**{n}**（{s}，{c}）。{b}", dmIconSem: "语义映射（装饰性图标 aria-hidden；无可见文字的语义图标须给文本替代；可交互图标按钮须有可访问名称）：",
+      dmIconCol: "场景", dmIconRules: "规则：{v}。图标必须本地托管 SVG，禁运行时 CDN。",
+      dmIconFallback: "全站只用一套图标系；纯图标按钮必须有可访问名称。",
+      dmRecipe: "关键表面 CSS 配方：", dmDontsNote: "",
+      dos1: "全产品只保留一种风格、一套图标、一个圆角/高度体系。", dos2: "所有设计值以 front matter token 暴露；组件内禁魔数。",
+      dnt1: "禁 emoji 当图标；禁混用图标系。", dnt2: "禁动画布局属性（width/height/margin）；禁无 reduced-motion 回退的动效。",
+      dnt3: "禁用掩盖配置缺失的静默兜底；错误要如实暴露。",
+      trigD: "触发：{a} ｜ 时长：{b} ｜ 缓动：{c}", tierSuffix: "档",
+    },
+    en: {
+      title: "# Frontend Design Plan",
+      intro: "> Exported by designpick on {d}. This is a design implementation contract for coding agents (Claude Code / Codex / Cursor / ZCode…): the UI must follow the style, motion, icon, type and color decisions below.",
+      sum: "## 0. Summary",
+      styleSec: "## 1. Visual Style: ", motionSec: "## 2. Motion Spec ({n} categories)", iconSec: "## 3. Icon Set: ",
+      typoSec: "## 4. Typography: ", colorSec: "## 5. Color System: ", engSec: "## 6. Engineering Baseline (always applies)",
+      tone: "Tone: ", era: "Era/origin: ", cx: "Complexity: ", kw: "Keywords: ", pc: "Primary colors: ", sc: "Secondary colors: ",
+      fx: "Effects & motion tone: ", for: "Best for: ", avoid: "Avoid: ", note: "Watch out: ", feats: "Style features:",
+      pal: "Palette: ", prompt: "AI prompt keywords (reuse verbatim for image/copy contexts): ", cssk: "CSS/technical notes: ",
+      chk: "Implementation checklist: ", recipe: "Key CSS recipe: ", vars: "Design variables (CSS custom properties):",
+      modes: "Modes: light {a} / dark {b} / mobile {c} / a11y {d}",
+      nfonts: "Native style fonts (optional): ", nfontsTip: " (typography section wins for production)",
+      trig: "Trigger: ", dur: "Duration: ", ease: "Easing: ", do: "Do: ", dont: "Don't: ", perf: "Perf: ", fw: "Framework notes: ",
+      motionRule: "Global rules: animate transform/opacity only (never width/height/margin); respect `prefers-reduced-motion`; overlays/transitions 0.2–0.3s.",
+      style: "Style: ", count: "Count: ", lic: "License: ", install: "Install: ", gallery: "Gallery: ", pos: "Positioning: ",
+      rules: "Usage rules:", mapping: "Semantic mapping (context → {n} icon):", sem: "Context", iconCol: "Icon",
+      iconRule: "Icon discipline: self-hosted SVG (no runtime CDN); no emoji as icons; icon buttons need accessible names; one icon family across the product.",
+      heading: "Heading: ", body: "Body: ", category: "Category: ", mood: "Mood: ", notes: "Notes: ",
+      gfonts: "Google Fonts: ", gfontsTip: " (self-host woff2 in production)", tw: "Tailwind config:",
+      valHead: "Value",
+      eng1: "Self-host icons/fonts; no runtime CDN dependency;", eng2: "Animate transform/opacity only; support `prefers-reduced-motion`;",
+      eng3: "Text contrast ≥ 4.5:1; visible focus states on interactive elements;", eng4: "Consistency beats coverage: fewer icons over mixed icon families;",
+      eng5: "Never hide missing config behind silent fallbacks; surface exact errors.",
+      footer: "Exporter: designpick (machine-readable version: tokens.json)",
+      pStyle: "Visual style: \"{v}\"", pMotion: "Motion at {v} tier", pIcon: "Icons: {v}", pTypo: "Type: {v}", pColor: "Palette: \"{v}\"",
+      dmNoStyle: "No style selected — apply only the tokens below.", dmColorsNote: "All semantic color values are declared in the front matter colors group; reference tokens instead of hard-coding hex.",
+      dmColorsInherit: "Colors inherit the selected style defaults.",
+      dmTypo: "Pairing \"{n}\" ({c}): headings in **{h}**, body in **{b}**.", dmMood: "Mood: {v}.",
+      dmGfonts: "Google Fonts: {u} — self-host the woff2 files in production (no runtime CDN dependency).",
+      dmTypoFallback: "Use the front matter typography group; one display family and one text family maximum.",
+      dmLayout: "Grid & density cues: {v}", dmLayoutFallback: "Dense grids for tools, generous whitespace for marketing; keep a single spacing scale.",
+      dmElev: "(derive shadows/blur/stacking strictly from the style above; do not mix elevation systems)",
+      dmElevFallback: "Single elevation ladder; shadows only where depth conveys hierarchy.",
+      dmShapes: "Corner radius follows the style token (sm 4px / md {r}); never mix rounded and sharp corners in one view.", dmShapesFallback: "One radius scale across the whole product.",
+      dmMotionRule: "All animation must be transform/opacity only (never width/height/margin). Respect `prefers-reduced-motion`: skip non-essential motion and render the final state immediately. Overlays and route transitions stay within 0.2–0.6s.",
+      dmMotionFallback: "Default scale: hover feedback 150–250ms, reveals 300–500ms, route transitions 200–600ms, all eased `ease-out` family.",
+      dmIcon: "Icon system: **{n}** ({s}, {c}). {b}", dmIconSem: "Semantic mapping (decorative icons: aria-hidden; meaningful icons without visible text: provide a text alternative; interactive icon buttons need an accessible name):",
+      dmIconCol: "Context", dmIconRules: "Rules: {v}. Icons must be self-hosted SVG, no runtime CDN.",
+      dmIconFallback: "Pick one icon family for the whole product; icon-only buttons need accessible names.",
+      dmRecipe: "Key CSS recipe for primary surfaces:", dmDontsNote: "",
+      dos1: "Keep one style, one icon set, one radius/elevation system across the product.", dos2: "Expose every design value as the front-matter token; no magic numbers in components.",
+      dnt1: "No emoji as icons; no mixing icon families.", dnt2: "No animating layout properties (width/height/margin); no motion without reduced-motion fallback.",
+      dnt3: "No silent fallbacks that hide missing config; surface exact errors.",
+      trigD: "Trigger: {a} ｜ Duration: {b} ｜ Easing: {c}", tierSuffix: "",
+    },
+  };
+  const t = k => (T[lang] && T[lang][k] != null) ? T[lang][k] : T.en[k];
+  const tf = (k, map) => Object.entries(map).reduce((a, [r, v]) => a.split("{" + r + "}").join(String(v)), t(k));
+
   function summaryLine() {
     const parts = [];
-    const st = getSelected("style"); if (st) parts.push(`视觉风格用「${z(st,"name")}」`);
+    const st = getSelected("style"); if (st) parts.push(tf("pStyle", {v: z(st, "name")}));
     const mo = Object.values(getSelected("motion"));
-    if (mo.length) parts.push(`动效整体走 ${mo.map(m => m.tier).join("/")} 档`);
-    const ic = getSelected("icon"); if (ic) parts.push(`图标统一用 ${ic.name}`);
-    const ty = getSelected("typography"); if (ty) parts.push(`字体用 ${ty.headingFont} + ${ty.bodyFont}`);
-    const co = getSelected("color"); if (co) parts.push(`配色以「${z(co,"name")}」方案为准`);
-    return parts.join("；") + "。";
+    if (mo.length) parts.push(tf("pMotion", {v: mo.map(m => z(m, "tier")).join("/")}));
+    const ic = getSelected("icon"); if (ic) parts.push(tf("pIcon", {v: ic.name}));
+    const ty = getSelected("typography"); if (ty) parts.push(tf("pTypo", {v: ty.headingFont + " + " + ty.bodyFont}));
+    const co = getSelected("color"); if (co) parts.push(tf("pColor", {v: z(co, "name")}));
+    return parts.join(lang === "zh" ? "；" : "; ") + (lang === "zh" ? "。" : ".");
   }
 
   function buildMD() {
     const L = [];
     const d = new Date().toISOString().slice(0, 10);
-    L.push(`# 前端设计方案 / Design Plan`);
-    L.push(``);
-    L.push(`> 由 designpick 面板导出于 ${d}。这是给 AI 编码智能体（Claude Code / Codex / Cursor / ZCode 等）的设计实施契约：实现界面时必须遵循以下风格、动效、图标、字体与配色决策。`);
-    L.push(``);
-    L.push(`## 0. 一句话摘要`);
-    L.push(``);
+    L.push(t("title"));
+    L.push("");
+    L.push(tf("intro", {d}));
+    L.push("");
+    L.push(t("sum"));
+    L.push("");
     L.push(esc(summaryLine()));
-    L.push(``);
+    L.push("");
 
     const st = getSelected("style");
     if (st) {
-      L.push(`## 1. 视觉风格：${z(st,"name")}`);
-      L.push(``);
-      if (z(st,"tagline")) L.push(`**定调：** ${z(st,"tagline")}`);
-      if (st.description) L.push(`\n${st.description}`);
-      if (st.era) L.push(`\n- 年代/源流：${st.era}`);
-      if (st.complexity) L.push(`- 复杂度：${st.complexity}`);
-      if (z(st,"keywords")) L.push(`- 关键词：${z(st,"keywords")}`);
-      if (st.primaryColors) L.push(`- 主色：${st.primaryColors}`);
-      if (st.secondaryColors) L.push(`- 辅助色：${st.secondaryColors}`);
-      if (z(st,"effects")) L.push(`- 效果与动效基调：${z(st,"effects")}`);
-      if (z(st,"bestFor")) L.push(`- 适用：${z(st,"bestFor")}`);
-      if (z(st,"avoid")) L.push(`- 不适用/回避：${z(st,"avoid")}`);
-      if ((st.use || []).length) L.push(`- 适用：\n${st.use.map(x => `  - ${x}`).join("\n")}`);
-      if ((st.avoid || []).length && Array.isArray(st.avoid)) L.push(`- 注意：\n${st.avoid.map(x => `  - ${x}`).join("\n")}`);
+      L.push(t("styleSec") + z(st, "name"));
+      L.push("");
+      if (z(st, "tagline")) L.push("**" + t("tone") + "** " + z(st, "tagline"));
+      if (z(st, "description")) L.push("\n" + z(st, "description"));
+      if (st.era) L.push("\n- " + t("era") + (z(st, "era") || st.era));
+      if (st.complexity) L.push("- " + t("cx") + st.complexity);
+      if (z(st, "keywords")) L.push("- " + t("kw") + z(st, "keywords"));
+      if (st.primaryColors) L.push("- " + t("pc") + st.primaryColors);
+      if (st.secondaryColors) L.push("- " + t("sc") + st.secondaryColors);
+      if (z(st, "effects")) L.push("- " + t("fx") + z(st, "effects"));
+      if (z(st, "bestFor")) L.push("- " + t("for") + z(st, "bestFor"));
+      if (typeof z(st, "avoid") === "string" && z(st, "avoid")) L.push("- " + t("avoid") + z(st, "avoid"));
+      if (zlist(st, "use").length) L.push("- " + t("for") + "\n" + zlist(st, "use").map(x => "  - " + x).join("\n"));
+      if (zlist(st, "avoid").length) L.push("- " + t("note") + "\n" + zlist(st, "avoid").map(x => "  - " + x).join("\n"));
       if ((st.features || []).length) {
-        L.push(`\n**风格特征：**`);
-        st.features.forEach(f => L.push(`- ${f.t}：${f.d}`));
+        L.push("\n**" + t("feats") + "**");
+        st.features.forEach(f => L.push("- " + f.t + "：" + f.d));
       }
-      if ((st.palette || []).length) L.push(`\n**色板：** ${st.palette.map(p => `\`${p.hex}\`${p.label ? `(${p.label})` : ""}`).join(" ")}`);
-      if (st.promptKeywords) L.push(`\n**AI prompt 关键词（可直接用于生图/文案上下文）：**\n\n> ${st.promptKeywords}`);
-      if (st.cssKeywords) L.push(`\n**CSS/技术要点：** ${st.cssKeywords}`);
-      if (st.checklist) L.push(`\n**实现清单：** ${st.checklist}`);
-      if (st.recipe) L.push(`\n**关键 CSS 配方：**\n\n\`\`\`css\n${st.recipe}\n\`\`\``);
+      if ((st.palette || []).length) L.push("\n**" + t("pal") + "** " + st.palette.map(p => "`" + p.hex + "`" + (p.label ? " (" + p.label + ")" : "")).join(" "));
+      if (st.promptKeywords) L.push("\n**" + t("prompt") + "**\n\n> " + st.promptKeywords);
+      if (st.cssKeywords) L.push("\n**" + t("cssk") + "** " + st.cssKeywords);
+      if (st.checklist) L.push("\n**" + t("chk") + "** " + st.checklist);
+      if (st.recipe) L.push("\n**" + t("recipe") + "**\n\n```css\n" + st.recipe + "\n```");
       if (Object.keys(st.tokens || {}).length) {
-        L.push(`\n**设计变量（CSS custom properties）：**\n\n\`\`\`css\n:root {\n${Object.entries(st.tokens).map(([k, v]) => `  ${k}: ${v};`).join("\n")}\n}\n\`\`\``);
+        L.push("\n**" + t("vars") + "**\n\n```css\n:root {\n" + Object.entries(st.tokens).map(([k, v]) => "  " + k + ": " + v + ";").join("\n") + "\n}\n```");
       }
-      if (st.lightMode) L.push(`\n- 明暗模式：light ${st.lightMode} / dark ${st.darkMode || ""} / 移动端 ${st.mobile || ""} / 无障碍 ${st.accessibility || ""}`);
-      if ((st.fonts || []).length) L.push(`- 风格原生字体（可选）：${st.fonts.join(", ")}（正式项目以字体搭配章节为准）`);
-      L.push(``);
+      if (st.lightMode) L.push("\n- " + tf("modes", {a: st.lightMode, b: st.darkMode || "", c: st.mobile || "", d: st.accessibility || ""}));
+      if ((st.fonts || []).length) L.push("- " + t("nfonts") + st.fonts.join(", ") + t("nfontsTip"));
+      L.push("");
     }
 
-    const motion = getSelected("motion");
-    const mitems = Object.values(motion);
+    const mitems = Object.values(getSelected("motion"));
     if (mitems.length) {
-      L.push(`## 2. 动效规范（${mitems.length} 类）`);
-      L.push(``);
+      L.push(tf("motionSec", {n: mitems.length}));
+      L.push("");
       mitems.forEach(m => {
-        L.push(`### ${z(m,"category")} — ${m.tier} 档`);
-        L.push(``);
-        L.push(`- 触发：${z(m,"trigger")} ｜ 时长：${m.duration} ｜ 缓动：${m.easing}${m.cubic ? `（${m.cubic}）` : ""}`);
-        L.push(`- 要点：${z(m,"do")}`);
-        L.push(`- 禁忌：${z(m,"dont")}`);
-        L.push(`- 性能注记：${z(m,"perf")}`);
-        if (m.gsap) L.push(`\n\`\`\`js\n${m.gsap}\n\`\`\``);
-        if (m.framework) L.push(`\n框架注意：${m.framework}`);
-        L.push(``);
+        L.push("### " + z(m, "category") + " — " + z(m, "tier") + " " + t("tierSuffix"));
+        L.push("");
+        L.push("- " + tf("trigD", {a: z(m, "trigger"), b: m.duration, c: m.easing + (m.cubic ? "（" + m.cubic + "）" : "")}));
+        L.push("- " + t("do") + z(m, "do"));
+        L.push("- " + t("dont") + z(m, "dont"));
+        L.push("- " + t("perf") + z(m, "perf"));
+        if (m.gsap) L.push("\n```js\n" + m.gsap + "\n```");
+        if (z(m, "framework")) L.push("\n" + t("fw") + z(m, "framework"));
+        L.push("");
       });
-      L.push(`全局硬规则：只动画 transform/opacity（禁 width/height/margin 动画）；所有动效尊重 \`prefers-reduced-motion\`；弹层/过渡 0.2~0.3s。\n`);
+      L.push(t("motionRule") + "\n");
     }
 
     const ic = getSelected("icon");
     if (ic) {
-      L.push(`## 3. 图标系列：${ic.name}`);
-      L.push(``);
-      L.push(`- 风格：${ic.style} ｜ 数量：${ic.count} ｜ 许可：${ic.license}`);
-      L.push(`- 安装：${ic.install} ｜ 画廊：<${ic.gallery}>`);
-      L.push(`- 定位：${ic.blurb}`);
-      L.push(`\n**使用规则：**\n${ic.rules.map(r => `- ${r}`).join("\n")}`);
-      L.push(`\n**代表图标映射（语义 → ${ic.name} 图标名）：**\n`);
-      L.push(`| 语义 | 图标 |`);
-      L.push(`|---|---|`);
-      ic.samples.forEach(s => L.push(`| ${s.label} | \`${s.icon}\` |`));
-      L.push(`\n图标纪律：SVG 本地托管（禁依赖 CDN，断网/国内会退化成方框）；禁 emoji 当图标；图标按钮必须有可访问名称（aria-label 或 tooltip）；全站只用这一套图标系。\n`);
+      L.push(t("iconSec") + ic.name);
+      L.push("");
+      L.push("- " + t("style") + ic.style + " ｜ " + t("count") + ic.count + " ｜ " + t("lic") + ic.license);
+      L.push("- " + t("install") + ic.install + " ｜ " + t("gallery") + "：<" + ic.gallery + ">");
+      L.push("- " + t("pos") + ic.blurb);
+      L.push("\n**" + t("rules") + "**\n" + ic.rules.map(r => "- " + r).join("\n"));
+      L.push("\n**" + tf("mapping", {n: ic.name}) + "**\n");
+      L.push("| " + t("sem") + " | " + t("iconCol") + " |");
+      L.push("|---|---|");
+      ic.samples.forEach(s => L.push("| " + s.label + " | `" + s.icon + "` |"));
+      L.push("\n" + t("iconRule") + "\n");
     }
 
     const ty = getSelected("typography");
     if (ty) {
-      L.push(`## 4. 字体搭配：${z(ty,"name")}`);
-      L.push(``);
-      L.push(`- 标题：${ty.headingFont} ｜ 正文：${ty.bodyFont} ｜ 类别：${z(ty,"category")}`);
-      L.push(`- 气质：${z(ty,"mood")} ｜ 适用：${z(ty,"bestFor")}`);
-      if (z(ty,"notes")) L.push(`- 注记：${z(ty,"notes")}`);
-      if (ty.gfonts) L.push(`\n**Google Fonts：** ${ty.gfonts}（生产环境建议本地托管 woff2）`);
-      if (ty.cssImport) L.push(`\n\`\`\`css\n${ty.cssImport}\n\`\`\``);
-      if (ty.tailwind) L.push(`\n**Tailwind 配置：**\n\n\`\`\`\n${ty.tailwind}\n\`\`\``);
-      L.push(``);
+      L.push(t("typoSec") + z(ty, "name"));
+      L.push("");
+      L.push("- " + t("heading") + ty.headingFont + " ｜ " + t("body") + ty.bodyFont + " ｜ " + t("category") + z(ty, "category"));
+      L.push("- " + t("mood") + z(ty, "mood") + " ｜ " + t("for") + z(ty, "bestFor"));
+      if (z(ty, "notes")) L.push("- " + t("notes") + z(ty, "notes"));
+      if (ty.gfonts) L.push("\n**" + t("gfonts") + "** " + ty.gfonts + t("gfontsTip"));
+      if (ty.cssImport) L.push("\n```css\n" + ty.cssImport + "\n```");
+      if (ty.tailwind) L.push("\n**" + t("tw") + "**\n\n```\n" + ty.tailwind + "\n```");
+      L.push("");
     }
 
     const co = getSelected("color");
     if (co) {
-      L.push(`## 5. 配色方案：${z(co,"name")}`);
-      L.push(``);
-      L.push(`| token | 值 |`);
-      L.push(`|---|---|`);
-      Object.entries(co.tokens).forEach(([k, v]) => L.push(`| ${k} | \`${v}\` |`));
-      if (co.notes) L.push(`\n> ${co.notes}`);
-      L.push(``);
+      L.push(t("colorSec") + z(co, "name"));
+      L.push("");
+      L.push("| token | " + t("valHead") + " |");
+      L.push("|---|---|");
+      Object.entries(co.tokens).forEach(([k, v]) => L.push("| " + k + " | `" + v + "` |"));
+      if (z(co, "notes")) L.push("\n> " + z(co, "notes"));
+      L.push("");
     }
 
-    L.push(`## 6. 工程验收底线（不论上面选了什么都必须满足）`);
-    L.push(``);
-    L.push(`1. 图标/字体本地托管，禁止运行时依赖境外 CDN；`);
-    L.push(`2. 动效只用 transform/opacity，支持 \`prefers-reduced-motion\`；`);
-    L.push(`3. 文本对比度 ≥ 4.5:1，可点击元素有可见 focus 态；`);
-    L.push(`4. 风格一致性优先于图标数量：宁可少图标，也不混用两套图标系；`);
-    L.push(`5. 用兜底默认值掩盖配置缺失是缺陷（错误要暴露，不要静默降级）。`);
-    L.push(``);
-    L.push(`---`);
-    L.push(`导出器：designpick（本文件的机读版见 tokens.json）`);
+    L.push(t("engSec"));
+    L.push("");
+    ["eng1", "eng2", "eng3", "eng4", "eng5"].forEach((k, i) => L.push((i + 1) + ". " + t(k)));
+    L.push("");
+    L.push("---");
+    L.push(t("footer"));
     return L.join("\n");
   }
 
@@ -283,7 +393,7 @@
     const mItems = Object.values(getSelected("motion"));
     const ic = getSelected("icon");
     const L = ["---"];
-    L.push(`name: ${yq(st ? z(st,"name") : "DesignPick Plan")}`);
+    L.push(`name: ${yq(st ? z(st,"name") : (lang==="zh"?"DesignPick 方案":"DesignPick Plan"))}`);
     if (st && (z(st,"tagline") || z(st,"description"))) L.push(`description: ${yq((z(st,"tagline") || "") + (z(st,"description") ? " " + z(st,"description") : ""))}`);
     // colors: from color pack tokens (semantic) else style tokens palette-ish
     const colors = {};
@@ -339,53 +449,53 @@
       if (st.promptKeywords) P.push(`> Prompt keywords（供生图/文案复用，保持英文）: ${st.promptKeywords}\n`);
       if (z(st,"bestFor")) P.push(`适用场景：${z(st,"bestFor")}\n`);
       if (z(st,"era")) P.push(`年代/源流：${z(st,"era")}\n`);
-    } else P.push("未选择风格——仅应用下方 tokens。\n");
+    } else P.push(t("dmNoStyle") + "\n");
     P.push("\n## Colors\n");
-    if (co) { P.push(`${z(co,"name")}。${z(co,"notes") || ""}\n`); P.push("全部语义色值已声明在 front matter 的 `colors` 组；引用 token，不要硬编码 hex。\n"); }
+    if (co) { P.push(`${z(co,"name")}。${z(co,"notes") || ""}\n`); P.push(t("dmColorsNote") + "\n"); }
     else if (st && (st.primaryColors || (st.palette || []).length)) P.push(`Primary: ${st.primaryColors || st.palette.map(p => p.hex + (p.label ? " " + p.label : "")).join(", ")}.\n`);
-    else P.push("颜色沿用所选风格的默认值。\n");
+    else P.push(t("dmColorsInherit") + "\n");
     P.push("\n## Typography\n");
-    if (ty) P.push(`搭配「${z(ty,"name")}」（${z(ty,"category")}）：标题字体 **${ty.headingFont}**，正文字体 **${ty.bodyFont}**。\n气质：${z(ty,"mood")}。\nGoogle Fonts: ${ty.gfonts} —— 生产环境请本地托管 woff2（禁止运行时依赖 CDN）。\n`);
-    else P.push("使用 front matter 的 typography 组；全站最多一套标题字体 + 一套正文字体。\n");
+    if (ty) P.push(tf("dmTypo",{n:z(ty,"name"),c:z(ty,"category"),h:ty.headingFont,b:ty.bodyFont}) + "\n" + tf("dmMood",{v:z(ty,"mood")}) + "\n" + tf("dmGfonts",{u:ty.gfonts}) + "\n");
+    else P.push(t("dmTypoFallback") + "\n");
     P.push("\n## Layout\n");
-    P.push(st && st.cssKeywords ? `布局与密度要点：${st.cssKeywords}\n` : "工具类产品用高密度网格，营销页留白充分；只用一套间距刻度。\n");
+    P.push(st && st.cssKeywords ? tf("dmLayout",{v:st.cssKeywords}) + "\n" : t("dmLayoutFallback") + "\n");
     P.push("\n## Elevation & Depth\n");
-    P.push(st && z(st,"tagline") ? `${z(st,"tagline")}\n（阴影/模糊/层级严格跟随上述风格；不得混用两套高度体系）\n` : "单一 elevation 阶梯；仅在深度表达层级处使用阴影。\n");
+    P.push(st && z(st,"tagline") ? z(st,"tagline") + "\n" + t("dmElev") + "\n" : t("dmElevFallback") + "\n");
     P.push("\n## Shapes\n");
-    P.push(r && /px/.test(String(r)) ? `圆角跟随风格 token（sm 4px / md ${String(r).split(" ")[0]}）；同一视图内禁混圆角与直角。\n` : "全站只用一套圆角刻度。\n");
+    P.push(r && /px/.test(String(r)) ? tf("dmShapes",{r:String(r).split(" ")[0]}) + "\n" : t("dmShapesFallback") + "\n");
     P.push("\n## Motion & Micro-interaction\n");
     if (mItems.length) {
-      P.push("所有动画只允许 transform/opacity（禁 width/height/margin 动画）。必须尊重 `prefers-reduced-motion`：跳过非必要动效并直接渲染终态。弹层与路由转场控制在 0.2–0.6s。\n");
+      P.push(t("dmMotionRule") + "\n");
       mItems.forEach(m => {
-        P.push(`\n### ${z(m,"category")}（${m.tier} 档）\n`);
-        P.push(`- 触发：${z(m,"trigger")} ｜ 时长：${m.duration} ｜ 缓动：${m.easing}（${m.cubic}）`);
-        P.push(`- Do：${z(m,"do")}`);
-        P.push(`- Don't：${z(m,"dont")}`);
-        P.push(`- 性能：${z(m,"perf")}\n`);
+        P.push(`\n### ${z(m,"category")}（${z(m,"tier")}${t("tierSuffix")}）\n`);
+        P.push("- " + tf("trigD",{a:z(m,"trigger"),b:m.duration,c:m.easing+"（"+m.cubic+"）"}));
+        P.push("- " + t("do") + z(m,"do"));
+        P.push("- " + t("dont") + z(m,"dont"));
+        P.push("- " + t("perf") + z(m,"perf") + "\n");
         if (m.gsap) P.push("```js\n" + m.gsap + "\n```");
       });
-    } else P.push("默认刻度：悬停反馈 150–250ms，入场显现 300–500ms，路由转场 200–600ms，缓动统一 ease-out 系。\n");
+    } else P.push(t("dmMotionFallback") + "\n");
     P.push("\n## Components\n");
     if (ic) {
-      P.push(`图标体系：**${ic.name}**（${ic.style}，${ic.count}）。${ic.blurb}\n安装：${ic.install} ｜ 画廊：${ic.gallery} ｜ 许可：${ic.license}\n`);
-      P.push(`\n语义映射（装饰性图标 aria-hidden；无可见文字的语义图标须给文本替代；可交互图标按钮须有可访问名称）：\n`);
-      P.push(`\n| 场景 | 图标 (${ic.name}) |\n|---|---|`);
+      P.push(tf("dmIcon",{n:ic.name,s:ic.style,c:ic.count,b:ic.blurb}) + "\n" + t("install") + ic.install + " ｜ " + t("gallery") + "：" + ic.gallery + " ｜ " + t("lic") + ic.license + "\n");
+      P.push("\n" + t("dmIconSem") + "\n");
+      P.push("\n| " + t("dmIconCol") + " | " + t("iconCol") + " (" + ic.name + ") |\n|---|---|");
       ic.samples.forEach(s => P.push(`| ${s.label} | \`${s.icon}\` |`));
-      P.push("\n规则：" + ic.rules.join(" / ") + "。图标必须本地托管 SVG，禁运行时 CDN。\n");
-    } else P.push("全站只用一套图标系；纯图标按钮必须有可访问名称。\n");
-    if (st && st.recipe) P.push(`\n关键表面 CSS 配方：\n\n\`\`\`css\n${st.recipe}\n\`\`\`\n`);
+      P.push("\n" + tf("dmIconRules",{v:ic.rules.join(" / ")}) + "\n");
+    } else P.push(t("dmIconFallback") + "\n");
+    if (st && st.recipe) P.push("\n" + t("dmRecipe") + "\n\n```css\n" + st.recipe + "\n```\n");
     P.push("\n## Do's and Don'ts\n");
     const dos = [], donts = [];
     if (st) {
-      if (z(st,"bestFor")) dos.push(`适用：${z(st,"bestFor")}`);
+      if (z(st,"bestFor")) dos.push(t("for") + z(st,"bestFor"));
       if (st.avoid && (Array.isArray(st.avoid) ? st.avoid.length : true)) zlist(st,"avoid").forEach(a => donts.push(String(a)));
       zlist(st,"use").forEach(u => dos.push(u));
     }
-    dos.push("全产品只保留一种风格、一套图标、一个圆角/高度体系。");
-    dos.push("所有设计值以 front matter token 暴露；组件内禁魔数。");
-    donts.push("禁 emoji 当图标；禁混用图标系。");
-    donts.push("禁动画布局属性（width/height/margin）；禁无 reduced-motion 回退的动效。");
-    donts.push("禁用掩盖配置缺失的静默兜底；错误要如实暴露。");
+    dos.push(t("dos1"));
+    dos.push(t("dos2"));
+    donts.push(t("dnt1"));
+    donts.push(t("dnt2"));
+    donts.push(t("dnt3"));
     P.push(dos.map(d => `- ✅ ${d}`).join("\n") + "\n" + donts.map(d => `- ❌ ${d}`).join("\n") + "\n");
     return P.join("\n");
   }
@@ -401,6 +511,6 @@
   }
 
   defaultsFromState();
-  window.DP = { registerPack, load, groups, items, item, getSelected, choose, clear, hasSelection, subscribe, exportPlan, download, LS_KEY };
+  window.DP = { registerPack, load, groups, items, item, getSelected, choose, clear, hasSelection, subscribe, exportPlan, download, setLang, getLang, LS_KEY };
   if (typeof globalThis !== "undefined") globalThis.DP = window.DP; // node/test contexts
 })();

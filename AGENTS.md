@@ -10,9 +10,10 @@
    ```bash
    node scripts/dp-cli.js --list                          # 所有可选项 id
    node scripts/dp-cli.js --style aurora --icon lucide \
-        --motion m-hover-lift,m-reveal-fade --color c-1 -o out/
+        --motion m-hover-lift,m-reveal-fade --color c-1 --lang zh -o out/
    npx @google/design.md lint out/DESIGN.md               # 官方校验器
    ```
+   `--lang zh|en|auto`（默认 auto=系统 locale）决定导出散文语言；面板顶栏有同款切换器，默认跟随浏览器语言。
    核心引擎 `assets/dp-core.js` 在 Node 的 vm + 浏览器桩下运行，与浏览器里是同一份代码——不要维护第二套导出逻辑。
 
 2. **增删设计内容**（最常见）：一切内容都在 `packs/<id>/pack.js`，注册表是 `packs/registry.js` 的 `DP_SOURCES` 数组——加/删/注释一行即插拔。pack 的数据 schema（group 互斥语义、5 种 preview 类型、item 字段）见 `docs/adding-a-pack.md`；最小模板 `packs/example.starter/pack.js`。把某个开源设计项目变成 pack 的方法也在该文档（图标走 `@iconify-json/<collection>`，风格 CSS 需按 `scripts/gen_styles.py` 的 scope_css 加 `.dpdemo[data-style]` 前缀）。
