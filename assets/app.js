@@ -6,8 +6,7 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const RM = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ZOOM_OK = window.CSS && CSS.supports && CSS.supports("zoom", "0.5");
-  const GROUP_ORDER = ["style", "motion", "icon", "typography", "color"];
-  const SELECT_LABEL = { single: "sel.single", "single-per-category": "sel.perCat", multi: "sel.multi" };
+  const SELECT_LABEL = { single: "sel.single", "single-per-category": "sel.perCat", multi: "sel.multi", override: "sel.override" };
 
   const UI = {
     zh: {
@@ -16,8 +15,7 @@
       "nav.combo": "组合预览", "nav.clear": "清空", "nav.export": "导出",
       "loading": "正在装载内容 packs…",
       "noPacks": "未加载到任何 pack —— 请确认 packs/registry.js 与 packs/* 目录同 index.html 同级存在（本面板禁用 fetch，用 script 注入，控制台会列出失败的 pack）。",
-      "tab.style": "视觉风格", "tab.motion": "动效预设", "tab.icon": "图标系列", "tab.typography": "字体搭配", "tab.color": "配色方案",
-      "sel.single": "单选", "sel.perCat": "每类单选", "sel.multi": "可多选",
+      "sel.single": "单选", "sel.perCat": "每类单选", "sel.multi": "可多选", "sel.override": "可选覆写",
       "sec.count": "$n 项 · $p 个 pack",
       "search.ph": "搜索$l（名称 / 关键词）",
       "empty.filter": "没有匹配的条目——换个关键词，或点来源 chip 取消筛选。",
@@ -40,6 +38,8 @@
       "exp.tokens": "机读令牌：选择项的 id / 来源 / 变量全量",
       "exp.css": ":root CSS 变量 + 关键配方，可直接 link 进项目",
       "exp.download": "下载", "exp.copymd": "复制 DESIGN.md 全文", "exp.copied": "已复制 ✓",
+      "exp.primary": "下载 DESIGN.md（单文件指令）", "exp.advanced": "高级：下载全套（design-plan.md / tokens.json / tokens.css）",
+      "exp.hint": "DESIGN.md 是单文件设计指令：每条决策自带 skill 源指针，AI 智能体按指针取规则，不复制资产。",
       "exp.lint": 'DESIGN.md 导出后可用 <code>npx @google/design.md lint DESIGN.md</code> 自检（该命令走 npm registry 下载，需联网）。',
       "exp.lang": "导出语言 = 当前界面语言；CLI 可用 <code>--lang zh|en|auto</code> 指定。",
       "exp.empty": "尚未选择任何内容 —— 先在上方各分组 tab 里挑：风格 / 动效 / 图标 / 字体 / 配色，选择会自动保存（localStorage），回来接着挑。",
@@ -53,8 +53,8 @@
       "hid.title": "已隐藏的项目", "hid.hint": "隐藏只影响面板展示，已选中的内容仍会保留并参与导出。",
       "hid.restore": "恢复", "hid.all": "全部恢复",
       "sec.allHidden": "本组内容已全部隐藏——点顶栏「管理」恢复。", "sec.hiddenCount": "已隐藏 $h 项",
-      "cat.exclusive": "$n 选 1 · 互斥", "cat.none": "未选", "cat.whole": "全组仅选 1",
-      "seg.live": "实时演示 · 同一组件渲染", "seg.other": "其他",
+      "cat.exclusive": "每类选 1 · 互斥", "cat.none": "未选", "cat.whole": "全组仅选 1",
+      "d.research": "研究素材（来自深数据集）", "skill.by": "来自技能",
       "card.replaceable": "可替换", "card.replaceTip": "选择将替换「$c」",
       "tag.datatype": "简化预览", "d.genPreview": "预览说明 Preview note",
       "tag.datatypeTip": "预览由数据集 tokens 与质感规则生成，非该风格完整实现；完整规格见详情与导出。",
@@ -88,8 +88,7 @@
       "nav.combo": "Preview", "nav.clear": "Clear", "nav.export": "Export",
       "loading": "Loading content packs…",
       "noPacks": "No packs loaded — make sure packs/registry.js and packs/* sit next to index.html (this panel avoids fetch and injects scripts; failed packs are listed in the console).",
-      "tab.style": "Visual style", "tab.motion": "Motion", "tab.icon": "Icons", "tab.typography": "Typography", "tab.color": "Colors",
-      "sel.single": "single", "sel.perCat": "one per category", "sel.multi": "multi-select",
+      "sel.single": "single", "sel.perCat": "one per category", "sel.multi": "multi-select", "sel.override": "optional override",
       "sec.count": "$n items · $p packs",
       "desc.style": "Styles across mounted packs: live ones render for real from scoped CSS; deep entries carry prompt keywords, CSS recipes and checklists",
       "desc.motion": "17 GSAP motion presets in 6 categories × Subtle / Standard / Complex tiers; one pick per category. Click the preview area of a card to open the full experience window",
@@ -117,6 +116,8 @@
       "exp.tokens": "Machine-readable tokens: ids, sources and values of every selection",
       "exp.css": ":root CSS variables + key recipes, link it straight into a project",
       "exp.download": "Download", "exp.copymd": "Copy DESIGN.md", "exp.copied": "Copied ✓",
+      "exp.primary": "Download DESIGN.md (single-file instructions)", "exp.advanced": "Advanced: download the full bundle (design-plan.md / tokens.json / tokens.css)",
+      "exp.hint": "DESIGN.md is a single instruction file: every decision carries its skill source pointer — AI agents follow the pointers instead of copying assets.",
       "exp.lint": 'Lint the result with <code>npx @google/design.md lint DESIGN.md</code> (downloads via npm registry, needs network).',
       "exp.lang": "Export language follows the current UI language; the CLI accepts <code>--lang zh|en|auto</code>.",
       "exp.empty": "Nothing selected yet — pick style / motion / icons / typography / colors in the tabs above. Selections auto-save (localStorage), come back anytime.",
@@ -130,8 +131,8 @@
       "hid.title": "Hidden items", "hid.hint": "Hiding only affects the panel; selected items stay selected and keep exporting.",
       "hid.restore": "Restore", "hid.all": "Restore all",
       "sec.allHidden": "Everything in this group is hidden — restore it from Manage in the top bar.", "sec.hiddenCount": "$h hidden",
-      "cat.exclusive": "1 of $n · exclusive", "cat.none": "none", "cat.whole": "1 pick across the whole group",
-      "seg.live": "Live demos · same component set", "seg.other": "Other",
+      "cat.exclusive": "1 per category · exclusive", "cat.none": "none", "cat.whole": "1 pick across the whole group",
+      "d.research": "Research material (deep dataset)", "skill.by": "via skill",
       "card.replaceable": "replaceable", "card.replaceTip": "Selecting replaces \"$c\"",
       "tag.datatype": "Generated preview", "d.genPreview": "Preview note",
       "tag.datatypeTip": "Preview generated from dataset tokens and texture rules — not the style's full implementation; see details and export for the complete spec.",
@@ -288,7 +289,7 @@
   }
   const FCLS = { mono: "fp-mono", serif: "fp-serif", disp: "fp-disp", sans: "fp-sans" };
   const STACK = { mono: "ui-monospace, Consolas, monospace", serif: "Georgia, 'Times New Roman', serif", disp: "'Segoe UI', system-ui, sans-serif", sans: "system-ui, sans-serif" };
-  const tabLabel = def => ui("tab." + def.name) || def.label;
+  const tabLabel = def => def.label || ui("tab." + def.name) || def.name;
   const secDesc = def => DP.getLang() === "zh" ? def.description : (UI.en["desc." + def.name] || def.description);
 
   let toastTimer = null;
@@ -664,11 +665,10 @@
   }
 
   /* ---------- tabs & sections ---------- */
-  function orderedGroups() {
-    const defs = DP.groups();
-    const head = GROUP_ORDER.filter(n => defs.some(d => d.name === n));
-    return head.concat(defs.map(d => d.name).filter(n => !GROUP_ORDER.includes(n)));
-  }
+  const orderedGroups = () => {
+    const ord = new Map((DP.dims ? DP.dims() : []).map(([k, v]) => [k, v.order]));
+    return DP.groups().map(d => d.name).sort((x, y) => (ord.has(x) ? ord.get(x) : 999) - (ord.has(y) ? ord.get(y) : 999));
+  };
 
   function buildSection(gname) {
     const def = DP.groups().find(d => d.name === gname);
@@ -683,8 +683,7 @@
       '<div class="dp-sec-head"><h2 class="dp-sec-title">' + esc(tabLabel(def)) + "</h2>" +
       '<span class="dp-badge dp-badge-accent">' + esc(ui(SELECT_LABEL[def.select] || "sel.single")) + "</span>" +
       '<span class="dp-badge">' + esc(fmt("sec.count", { n: items.length, p: def.packs.length })) + "</span>" +
-      (gname === "color" ? '<span class="dp-badge dp-badge-accent">' + esc(ui("badge.override")) + "</span>" : "") +
-      '<span class="dp-sec-desc">' + esc(secDesc(def)) + "</span></div>" +
+      '<span class="dp-sec-desc">' + esc(def.note || secDesc(def)) + "</span></div>" +
       '<div class="dp-sec-tools"><input class="dp-search" type="search" placeholder="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '" aria-label="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '">' +
       Object.keys(byPack).map(pid => '<button type="button" class="dp-packchip" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] + "</button>").join("") +
       '<span class="dp-count" data-count></span></div>';
@@ -724,33 +723,72 @@
     grp.grid.innerHTML = "";
     grp.cards = [];
     const items = DP.items(grp.def.name);
-    const segFn = grp.def.name === "motion" || grp.def.name === "typography" ? (it => z(it, "category") || "—")
-      : grp.def.name === "style" ? (it => it._pack === "styles.ui-styles" ? ui("seg.live") : (z(it, "type") || ui("seg.other")))
-      : null;
-    if (segFn) {
-      grp.grid.className = "dp-segs";
+    const catReg = grp.def.categories || null;
+    const spc = grp.def.select === "single-per-category";
+    const packMeta = {};
+    grp.def.packs.forEach(m => { packMeta[m.id] = m; });
+    const catLabel = (cid, sample) => (sample && sample.categoryLabel && (sample.categoryLabel[DP.getLang()] || sample.categoryLabel.en)) ||
+      (catReg && catReg[cid] && (catReg[cid][DP.getLang()] || catReg[cid].en)) || cid;
+    function skillHead(pid, n) {
+      const m = packMeta[pid] || {};
+      const src = m.source || {};
+      return '<div class="dp-skillhead"><span class="dp-skillname">' + esc(src.skill || pid) + '</span>' +
+        '<span class="dp-skillmeta">' + n + (src.repo ? ' · <a href="' + esc(src.repo) + '" target="_blank" rel="noopener">upstream</a>' : "") + "</span>" +
+        (src.agentNote ? '<span class="dp-skillnote">' + esc(src.agentNote) + "</span>" : "") + "</div>";
+    }
+    function packBlocks(list, host) {
+      const pids = [];
+      list.forEach(it => { if (!pids.includes(it._pack)) pids.push(it._pack); });
+      if (pids.length === 1) {
+        host.insertAdjacentHTML("beforeend", skillHead(pids[0], list.length));
+        const g2 = document.createElement("div");
+        g2.className = "dp-grid";
+        for (const it of list) { const e = mkEntry(grp, it); grp.cards.push(e); g2.appendChild(e.el); }
+        host.appendChild(g2);
+        return;
+      }
+      for (const pid of pids) {
+        const sub = list.filter(it => it._pack === pid);
+        const wrap = document.createElement("div");
+        wrap.className = "dp-skillgroup";
+        wrap.innerHTML = skillHead(pid, sub.length);
+        const g2 = document.createElement("div");
+        g2.className = "dp-grid";
+        for (const it of sub) { const e = mkEntry(grp, it); grp.cards.push(e); g2.appendChild(e.el); }
+        wrap.appendChild(g2);
+        host.appendChild(wrap);
+      }
+    }
+    grp.grid.className = spc ? "dp-segs" : "dp-dimgroup";
+    if (spc) {
       const cats = [], bycat = {};
       for (const it of items) {
-        const key = segFn(it);
+        const key = it.category || "—";
         if (!bycat[key]) { bycat[key] = []; cats.push(key); }
         bycat[key].push(it);
       }
-      for (const cat of cats) {
+      const ordered = catReg ? Object.keys(catReg).filter(c => bycat[c]).concat(cats.filter(c => !catReg[c])) : cats;
+      for (const cat of ordered) {
         const block = document.createElement("div");
         block.className = "dp-catgroup"; block.dataset.cat = cat;
-        const badge = grp.def.select === "single-per-category" ? fmt("cat.exclusive", { n: bycat[cat].length }) : ui("cat.whole");
-        block.innerHTML = '<div class="dp-cathead"><span class="dp-catname">' + esc(cat) + '</span>' +
+        const pids = [...new Set(bycat[cat].map(it => it._pack))];
+        block.innerHTML = '<div class="dp-cathead"><span class="dp-catname">' + esc(catLabel(cat, bycat[cat][0])) + '</span>' +
           '<span class="dp-badge">' + bycat[cat].length + '</span>' +
-          '<span class="dp-badge dp-badge-accent">' + esc(badge) + '</span><span class="dp-cat-sel" data-catsel></span></div>';
-        const g2 = document.createElement("div");
-        g2.className = "dp-grid";
-        for (const it of bycat[cat]) { const entry = mkEntry(grp, it); grp.cards.push(entry); g2.appendChild(entry.el); }
-        block.appendChild(g2);
+          '<span class="dp-badge dp-badge-accent">' + esc(ui("cat.exclusive")) + '</span>' +
+          (pids.length === 1 ? '<span class="dp-cat-skill">' + esc((packMeta[pids[0]] || {}).skill || (packMeta[pids[0]] || {}).id || pids[0]) + "</span>" : "") +
+          '<span class="dp-cat-sel" data-catsel></span></div>';
+        if (pids.length === 1) {
+          const g2 = document.createElement("div");
+          g2.className = "dp-grid";
+          for (const it of bycat[cat]) { const e = mkEntry(grp, it); grp.cards.push(e); g2.appendChild(e.el); }
+          block.appendChild(g2);
+        } else {
+          packBlocks(bycat[cat], block);
+        }
         grp.grid.appendChild(block);
       }
     } else {
-      grp.grid.className = "dp-grid";
-      for (const it of items) { const entry = mkEntry(grp, it); grp.cards.push(entry); grp.grid.appendChild(entry.el); }
+      packBlocks(items, grp.grid);
     }
     grp.grid.appendChild(grp.empty);
     applyFilter(grp.def.name);
@@ -834,12 +872,6 @@
         grp.grid.querySelectorAll(".dp-catgroup").forEach(h => {
           const v = catSel[h.dataset.cat];
           h.querySelector("[data-catsel]").textContent = v ? "✓ " + v : "";
-        });
-      } else if (grp.grid.querySelector(".dp-catgroup")) {
-        const single = DP.getSelected(grp.def.name);
-        grp.grid.querySelectorAll(".dp-catgroup").forEach(h => {
-          const inBlock = single && Array.from(h.querySelectorAll(".dp-card")).some(el => el === single._el);
-          h.querySelector("[data-catsel]").textContent = inBlock ? "✓ " + z(single, "name") : "";
         });
       }
     }
@@ -1025,6 +1057,14 @@
     if (it.gfonts) out.push(sec(ui("d.gfonts"), codeBlock(it.gfonts)));
     if (it.cssImport) out.push(sec(ui("d.cssimport"), codeBlock(it.cssImport)));
     if (it.tailwind) out.push(sec(ui("d.tailwind"), codeBlock(it.tailwind)));
+    if (it.deep) {
+      const rs = [];
+      if (it.deep.promptKeywords) rs.push(codeBlock(it.deep.promptKeywords));
+      if (it.deep.cssKeywords) rs.push('<p class="dp-rs-label">' + esc(ui("d.csskw")) + "</p>" + codeBlock(it.deep.cssKeywords));
+      if (it.deep.checklist) rs.push('<p class="dp-rs-label">' + esc(ui("d.checklist")) + "</p>" + codeBlock(it.deep.checklist));
+      if (it.deep.designVars) rs.push(codeBlock(it.deep.designVars));
+      if (rs.length) out.push(sec(ui("d.research"), rs.join("")));
+    }
     if (it.promptKeywords) out.push(sec(ui("d.prompt"), codeBlock(z(it, "promptKeywords"))));
     if (it.cssKeywords) out.push(sec(ui("d.csskw"), codeBlock(z(it, "cssKeywords"))));
     if (it.checklist) out.push(sec(ui("d.checklist"), "<p>" + esc(z(it, "checklist")) + "</p>"));
@@ -1136,14 +1176,20 @@
     const body = root.querySelector("#dp-exp-body");
     const has = DP.hasSelection();
     planCache = has ? DP.exportPlan() : null;
+    const h1 = has ? (/^# .*/m.exec(planCache.designmd) || [""])[0] : "";
     body.innerHTML = has
-      ? ['<div class="dp-exp-row"><div><div class="dp-exp-name">DESIGN.md</div><div class="dp-exp-desc">' + esc(ui("exp.designmd")) + '</div></div><button type="button" class="dp-btn dp-btn-sm dp-btn-primary" data-dl="designmd">' + esc(ui("exp.download")) + "</button></div>",
-         '<div class="dp-exp-row"><div><div class="dp-exp-name">design-plan.md</div><div class="dp-exp-desc">' + esc(ui("exp.plan")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="md">' + esc(ui("exp.download")) + "</button></div>",
-         '<div class="dp-exp-row"><div><div class="dp-exp-name">tokens.json</div><div class="dp-exp-desc">' + esc(ui("exp.tokens")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="tokens">' + esc(ui("exp.download")) + "</button></div>",
-         '<div class="dp-exp-row"><div><div class="dp-exp-name">tokens.css</div><div class="dp-exp-desc">' + esc(ui("exp.css")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="css">' + esc(ui("exp.download")) + "</button></div>",
-         '<div style="display:flex;gap:8px;margin-top:2px"><button type="button" class="dp-btn dp-btn-sm" data-copymd>' + esc(ui("exp.copymd")) + "</button></div>",
+      ? ['<div class="dp-exp-row dp-exp-primary"><div style="min-width:0"><div class="dp-exp-name">DESIGN.md</div>' +
+         (h1 ? '<div class="dp-exp-h1">' + esc(h1) + "</div>" : "") +
+         '<div class="dp-exp-desc">' + esc(ui("exp.hint")) + "</div></div>" +
+         '<button type="button" class="dp-btn dp-btn-sm dp-btn-primary" data-dl="designmd">' + esc(ui("exp.primary")) + '</button></div>',
+         '<div style="display:flex;gap:8px"><button type="button" class="dp-btn dp-btn-sm" data-copymd>' + esc(ui("exp.copymd")) + "</button></div>",
          '<div class="dp-modal-note">' + esc(colorSrcLine()) + "</div>",
          hiddenSelNote() ? '<div class="dp-modal-note dp-warn-note">' + esc(hiddenSelNote()) + "</div>" : "",
+         '<details class="dp-exp-adv"><summary>' + esc(ui("exp.advanced")) + "</summary>" +
+         ['md', "tokens", "css"].map(k => {
+           const nm = { md: "design-plan.md", tokens: "tokens.json", css: "tokens.css" }[k];
+           return '<div class="dp-exp-row"><div><div class="dp-exp-name">' + nm + '</div><div class="dp-exp-desc">' + esc(ui({ md: "exp.plan", tokens: "exp.tokens", css: "exp.css" }[k])) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="' + k + '">' + esc(ui("exp.download")) + "</button></div>";
+         }).join("") + "</details>",
          '<div class="dp-modal-note">' + ui("exp.lint") + "</div>",
          '<div class="dp-modal-note">' + ui("exp.lang") + "</div>"]
         .join("")
@@ -1176,10 +1222,11 @@
     const ty = DP.getSelected("typography");
     const co = DP.getSelected("color");
     const parts = [];
-    if (st) parts.push(ui("tab.style") + " " + z(st, "name"));
+    const dlabel = n => { const d = DP.groups().find(x => x.name === n); return (d && d.label) || n; };
+    if (st) parts.push(dlabel("style") + " " + z(st, "name"));
     if (mo.length) parts.push(fmt("combo.motionN", { n: mo.length }));
-    if (ic) parts.push(ui("tab.icon") + " " + z(ic, "name"));
-    if (ty) parts.push(ui("tab.typography") + " " + ty.headingFont + " + " + ty.bodyFont);
+    if (ic) parts.push(dlabel("icon") + " " + z(ic, "name"));
+    if (ty) parts.push(dlabel("typography") + " " + ty.headingFont + " + " + ty.bodyFont);
     if (co) parts.push(fmt("combo.colorOverride", { c: z(co, "name") }));
     else if (st) parts.push(fmt("combo.colorFollow", { s: z(st, "name") }));
     const nSel = (st ? 1 : 0) + mo.length + (ic ? 1 : 0) + (ty ? 1 : 0) + (co ? 1 : 0);

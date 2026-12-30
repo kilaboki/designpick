@@ -376,6 +376,20 @@ input { font: inherit; color: inherit; }
 }
 .dp-card[data-replace="1"]:hover::after { color: var(--dp-accent-text); border-color: var(--dp-accent); }
 .dp-catgroup:not(:first-child) { border-top: 1px solid var(--dp-line); padding-top: 20px; }
+.dp-cat-skill { font-size: 11.5px; font-family: var(--dp-mono); color: var(--dp-ink3); }
+.dp-skillgroup { margin-bottom: 18px; }
+.dp-skillgroup:not(:first-child) { border-top: 1px solid var(--dp-line); padding-top: 16px; }
+.dp-skillhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 10px; }
+.dp-skillname { font: 600 12.5px/1.3 var(--dp-mono); color: var(--dp-ink); }
+.dp-skillmeta { font-size: 11.5px; color: var(--dp-ink3); }
+.dp-skillnote { font-size: 11.5px; color: var(--dp-ink3); }
+.dp-dimgroup { display: block; }
+.dp-exp-primary { border-color: var(--dp-accent); }
+.dp-exp-h1 { font: 600 12.5px/1.4 var(--dp-mono); color: var(--dp-accent-text); margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-exp-adv { border: 1px solid var(--dp-line); border-radius: var(--dp-r2); padding: 8px 12px; display: grid; gap: 8px; }
+.dp-exp-adv summary { font-size: 12.5px; font-weight: 600; color: var(--dp-ink2); cursor: pointer; }
+.dp-exp-adv .dp-exp-row { margin-top: 6px; }
+.dp-rs-label { font-size: 11.5px; font-weight: 600; color: var(--dp-ink3); margin: 8px 0 4px; }
 
 /* ---------- swatch 数据型角标 ---------- */
 .dp-pv-tag {
