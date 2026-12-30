@@ -57,6 +57,10 @@ preview: { type: "font-sample" }        // 配合 item.headingFont / item.bodyFo
 
 图标类 item 用内联 SVG：`samples: [{label, icon, svg: "<svg …>…</svg>"}]`（见 `packs/icons.sets/pack.js`）。
 
+### 中文字段（可选）
+
+item 可带 `zh: {字段名: 中文}`，字段名与英文字段同名（name/tagline/description/use/avoid/category/do/dont/perf…，数组字段用 `{"0":…,"1":…}` 数字键）。面板与导出**中文优先、缺省回退原文**（`z()`/`zlist()` 实现，见 `assets/dp-core.js`）。批量补译流程：`scripts/extract_i18n.py` 提取待译 → 翻译写 `work/i18n/zh-<pack>.json` → `scripts/merge_i18n.py` 注入。
+
 ## 把别的开源设计项目变成 pack
 
 这是本项目最重要的扩展方式——**任何开源风格/动效/图标资源都能插进来**：

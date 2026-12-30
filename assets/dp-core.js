@@ -96,15 +96,23 @@
 
   /* ---------- export ---------- */
   const esc = s => String(s == null ? "" : s).trim();
+  // zh-first field access: item.zh may hold Chinese overrides for human-readable fields
+  const z = (it, f) => (it && it.zh && it.zh[f] != null && it.zh[f] !== "") ? it.zh[f] : (it ? it[f] : "");
+  const zlist = (it, f) => {
+    const v = z(it, f);
+    if (Array.isArray(v)) return v;
+    if (v && typeof v === "object") return Object.keys(v).sort((a, b) => +a - +b).map(k => v[k]);
+    return v ? [v] : [];
+  };
 
   function summaryLine() {
     const parts = [];
-    const st = getSelected("style"); if (st) parts.push(`视觉风格用「${st.name}」`);
+    const st = getSelected("style"); if (st) parts.push(`视觉风格用「${z(st,"name")}」`);
     const mo = Object.values(getSelected("motion"));
     if (mo.length) parts.push(`动效整体走 ${mo.map(m => m.tier).join("/")} 档`);
     const ic = getSelected("icon"); if (ic) parts.push(`图标统一用 ${ic.name}`);
     const ty = getSelected("typography"); if (ty) parts.push(`字体用 ${ty.headingFont} + ${ty.bodyFont}`);
-    const co = getSelected("color"); if (co) parts.push(`配色以「${co.name}」方案为准`);
+    const co = getSelected("color"); if (co) parts.push(`配色以「${z(co,"name")}」方案为准`);
     return parts.join("；") + "。";
   }
 
@@ -122,18 +130,18 @@
 
     const st = getSelected("style");
     if (st) {
-      L.push(`## 1. 视觉风格：${st.name}`);
+      L.push(`## 1. 视觉风格：${z(st,"name")}`);
       L.push(``);
-      if (st.tagline) L.push(`**定调：** ${st.tagline}`);
+      if (z(st,"tagline")) L.push(`**定调：** ${z(st,"tagline")}`);
       if (st.description) L.push(`\n${st.description}`);
       if (st.era) L.push(`\n- 年代/源流：${st.era}`);
       if (st.complexity) L.push(`- 复杂度：${st.complexity}`);
-      if (st.keywords) L.push(`- 关键词：${st.keywords}`);
+      if (z(st,"keywords")) L.push(`- 关键词：${z(st,"keywords")}`);
       if (st.primaryColors) L.push(`- 主色：${st.primaryColors}`);
       if (st.secondaryColors) L.push(`- 辅助色：${st.secondaryColors}`);
-      if (st.effects) L.push(`- 效果与动效基调：${st.effects}`);
-      if (st.bestFor) L.push(`- 适用：${st.bestFor}`);
-      if (st.avoid) L.push(`- 不适用/回避：${st.avoid}`);
+      if (z(st,"effects")) L.push(`- 效果与动效基调：${z(st,"effects")}`);
+      if (z(st,"bestFor")) L.push(`- 适用：${z(st,"bestFor")}`);
+      if (z(st,"avoid")) L.push(`- 不适用/回避：${z(st,"avoid")}`);
       if ((st.use || []).length) L.push(`- 适用：\n${st.use.map(x => `  - ${x}`).join("\n")}`);
       if ((st.avoid || []).length && Array.isArray(st.avoid)) L.push(`- 注意：\n${st.avoid.map(x => `  - ${x}`).join("\n")}`);
       if ((st.features || []).length) {
@@ -159,12 +167,12 @@
       L.push(`## 2. 动效规范（${mitems.length} 类）`);
       L.push(``);
       mitems.forEach(m => {
-        L.push(`### ${m.category} — ${m.tier} 档`);
+        L.push(`### ${z(m,"category")} — ${m.tier} 档`);
         L.push(``);
-        L.push(`- 触发：${m.trigger} ｜ 时长：${m.duration} ｜ 缓动：${m.easing}${m.cubic ? `（${m.cubic}）` : ""}`);
-        L.push(`- 要点：${m.do}`);
-        L.push(`- 禁忌：${m.dont}`);
-        L.push(`- 性能注记：${m.perf}`);
+        L.push(`- 触发：${z(m,"trigger")} ｜ 时长：${m.duration} ｜ 缓动：${m.easing}${m.cubic ? `（${m.cubic}）` : ""}`);
+        L.push(`- 要点：${z(m,"do")}`);
+        L.push(`- 禁忌：${z(m,"dont")}`);
+        L.push(`- 性能注记：${z(m,"perf")}`);
         if (m.gsap) L.push(`\n\`\`\`js\n${m.gsap}\n\`\`\``);
         if (m.framework) L.push(`\n框架注意：${m.framework}`);
         L.push(``);
@@ -189,11 +197,11 @@
 
     const ty = getSelected("typography");
     if (ty) {
-      L.push(`## 4. 字体搭配：${ty.name}`);
+      L.push(`## 4. 字体搭配：${z(ty,"name")}`);
       L.push(``);
-      L.push(`- 标题：${ty.headingFont} ｜ 正文：${ty.bodyFont} ｜ 类别：${ty.category}`);
-      L.push(`- 气质：${ty.mood} ｜ 适用：${ty.bestFor}`);
-      if (ty.notes) L.push(`- 注记：${ty.notes}`);
+      L.push(`- 标题：${ty.headingFont} ｜ 正文：${ty.bodyFont} ｜ 类别：${z(ty,"category")}`);
+      L.push(`- 气质：${z(ty,"mood")} ｜ 适用：${z(ty,"bestFor")}`);
+      if (z(ty,"notes")) L.push(`- 注记：${z(ty,"notes")}`);
       if (ty.gfonts) L.push(`\n**Google Fonts：** ${ty.gfonts}（生产环境建议本地托管 woff2）`);
       if (ty.cssImport) L.push(`\n\`\`\`css\n${ty.cssImport}\n\`\`\``);
       if (ty.tailwind) L.push(`\n**Tailwind 配置：**\n\n\`\`\`\n${ty.tailwind}\n\`\`\``);
@@ -202,7 +210,7 @@
 
     const co = getSelected("color");
     if (co) {
-      L.push(`## 5. 配色方案：${co.name}`);
+      L.push(`## 5. 配色方案：${z(co,"name")}`);
       L.push(``);
       L.push(`| token | 值 |`);
       L.push(`|---|---|`);
@@ -275,8 +283,8 @@
     const mItems = Object.values(getSelected("motion"));
     const ic = getSelected("icon");
     const L = ["---"];
-    L.push(`name: ${yq(st ? st.name : "DesignPick Plan")}`);
-    if (st && (st.tagline || st.description)) L.push(`description: ${yq((st.tagline || "") + (st.description ? " " + st.description : ""))}`);
+    L.push(`name: ${yq(st ? z(st,"name") : "DesignPick Plan")}`);
+    if (st && (z(st,"tagline") || z(st,"description"))) L.push(`description: ${yq((z(st,"tagline") || "") + (z(st,"description") ? " " + z(st,"description") : ""))}`);
     // colors: from color pack tokens (semantic) else style tokens palette-ish
     const colors = {};
     if (co) Object.entries(co.tokens).forEach(([k, v]) => { colors[kebab(k)] = v; });
@@ -325,59 +333,59 @@
     P.push(yamlFrontmatter());
     P.push("\n## Overview\n");
     if (st) {
-      if (st.tagline) P.push(st.tagline + "\n");
-      if (st.description) P.push(st.description + "\n");
-      if (st.keywords) P.push(`Style keywords: ${st.keywords}\n`);
-      if (st.promptKeywords) P.push(`> Prompt keywords: ${st.promptKeywords}\n`);
-      if (st.bestFor) P.push(`Best for: ${st.bestFor}\n`);
-      if (st.era) P.push(`Era/origin: ${st.era}\n`);
-    } else P.push("No style selected — apply only the tokens below.\n");
+      if (z(st,"tagline")) P.push(z(st,"tagline") + "\n");
+      if (z(st,"description")) P.push(z(st,"description") + "\n");
+      if (z(st,"keywords")) P.push(`风格关键词：${z(st,"keywords")}\n`);
+      if (st.promptKeywords) P.push(`> Prompt keywords（供生图/文案复用，保持英文）: ${st.promptKeywords}\n`);
+      if (z(st,"bestFor")) P.push(`适用场景：${z(st,"bestFor")}\n`);
+      if (z(st,"era")) P.push(`年代/源流：${z(st,"era")}\n`);
+    } else P.push("未选择风格——仅应用下方 tokens。\n");
     P.push("\n## Colors\n");
-    if (co) { P.push(`${co.name}. ${co.notes || ""}\n`); P.push("All semantic color values are declared in the front matter `colors` group; use token references instead of hard-coding hex values.\n"); }
+    if (co) { P.push(`${z(co,"name")}。${z(co,"notes") || ""}\n`); P.push("全部语义色值已声明在 front matter 的 `colors` 组；引用 token，不要硬编码 hex。\n"); }
     else if (st && (st.primaryColors || (st.palette || []).length)) P.push(`Primary: ${st.primaryColors || st.palette.map(p => p.hex + (p.label ? " " + p.label : "")).join(", ")}.\n`);
-    else P.push("Colors inherit the selected style defaults.\n");
+    else P.push("颜色沿用所选风格的默认值。\n");
     P.push("\n## Typography\n");
-    if (ty) P.push(`Pairing "${ty.name}" (${ty.category}): headings in **${ty.headingFont}**, body in **${ty.bodyFont}**.\nMood: ${ty.mood}.\nGoogle Fonts: ${ty.gfonts} — in production self-host the woff2 files (no runtime CDN dependency).\n`);
-    else P.push("Use the front matter typography group; keep one display family and one text family maximum.\n");
+    if (ty) P.push(`搭配「${z(ty,"name")}」（${z(ty,"category")}）：标题字体 **${ty.headingFont}**，正文字体 **${ty.bodyFont}**。\n气质：${z(ty,"mood")}。\nGoogle Fonts: ${ty.gfonts} —— 生产环境请本地托管 woff2（禁止运行时依赖 CDN）。\n`);
+    else P.push("使用 front matter 的 typography 组；全站最多一套标题字体 + 一套正文字体。\n");
     P.push("\n## Layout\n");
-    P.push(st && st.cssKeywords ? `Grid & density cues: ${st.cssKeywords}\n` : "Dense grids for tools, generous whitespace for marketing pages; keep a single spacing scale.\n");
+    P.push(st && st.cssKeywords ? `布局与密度要点：${st.cssKeywords}\n` : "工具类产品用高密度网格，营销页留白充分；只用一套间距刻度。\n");
     P.push("\n## Elevation & Depth\n");
-    P.push(st && st.tagline ? `${st.tagline}\n(derive shadows/blur/stacking strictly from the style above; do not mix elevation systems)\n` : "Single elevation ladder; shadows only where depth conveys hierarchy.\n");
+    P.push(st && z(st,"tagline") ? `${z(st,"tagline")}\n（阴影/模糊/层级严格跟随上述风格；不得混用两套高度体系）\n` : "单一 elevation 阶梯；仅在深度表达层级处使用阴影。\n");
     P.push("\n## Shapes\n");
-    P.push(r && /px/.test(String(r)) ? `Corner radius follows the style token (sm 4px / md ${String(r).split(" ")[0]}); never mix rounded and sharp corners in one view.\n` : "One radius scale across the whole product.\n");
+    P.push(r && /px/.test(String(r)) ? `圆角跟随风格 token（sm 4px / md ${String(r).split(" ")[0]}）；同一视图内禁混圆角与直角。\n` : "全站只用一套圆角刻度。\n");
     P.push("\n## Motion & Micro-interaction\n");
     if (mItems.length) {
-      P.push("All animation must be transform/opacity only (never width/height/margin). Respect `prefers-reduced-motion`: skip non-essential motion and render final state immediately. Overlays and route transitions stay within 0.2–0.6s.\n");
+      P.push("所有动画只允许 transform/opacity（禁 width/height/margin 动画）。必须尊重 `prefers-reduced-motion`：跳过非必要动效并直接渲染终态。弹层与路由转场控制在 0.2–0.6s。\n");
       mItems.forEach(m => {
-        P.push(`\n### ${m.category} (${m.tier})\n`);
-        P.push(`- Trigger: ${m.trigger} ｜ Duration: ${m.duration} ｜ Easing: ${m.easing}（${m.cubic}）`);
-        P.push(`- Do: ${m.do}`);
-        P.push(`- Don't: ${m.dont}`);
-        P.push(`- Perf: ${m.perf}\n`);
+        P.push(`\n### ${z(m,"category")}（${m.tier} 档）\n`);
+        P.push(`- 触发：${z(m,"trigger")} ｜ 时长：${m.duration} ｜ 缓动：${m.easing}（${m.cubic}）`);
+        P.push(`- Do：${z(m,"do")}`);
+        P.push(`- Don't：${z(m,"dont")}`);
+        P.push(`- 性能：${z(m,"perf")}\n`);
         if (m.gsap) P.push("```js\n" + m.gsap + "\n```");
       });
-    } else P.push("Default scale: hover feedback 150–250ms, reveals 300–500ms, route transitions 200–600ms, all eased `ease-out` family.\n");
+    } else P.push("默认刻度：悬停反馈 150–250ms，入场显现 300–500ms，路由转场 200–600ms，缓动统一 ease-out 系。\n");
     P.push("\n## Components\n");
     if (ic) {
-      P.push(`Icon system: **${ic.name}** (${ic.style}, ${ic.count}). ${ic.blurb}\nInstall: ${ic.install} ｜ Gallery: ${ic.gallery} ｜ License: ${ic.license}\n`);
-      P.push(`\nSemantic mapping (decorative icons: aria-hidden; meaningful icons without visible text: provide a text alternative; interactive icon buttons need an accessible name):\n`);
-      P.push(`\n| context | icon (${ic.name}) |\n|---|---|`);
+      P.push(`图标体系：**${ic.name}**（${ic.style}，${ic.count}）。${ic.blurb}\n安装：${ic.install} ｜ 画廊：${ic.gallery} ｜ 许可：${ic.license}\n`);
+      P.push(`\n语义映射（装饰性图标 aria-hidden；无可见文字的语义图标须给文本替代；可交互图标按钮须有可访问名称）：\n`);
+      P.push(`\n| 场景 | 图标 (${ic.name}) |\n|---|---|`);
       ic.samples.forEach(s => P.push(`| ${s.label} | \`${s.icon}\` |`));
-      P.push("\nRules: " + ic.rules.join(" / ") + ". Icons must be self-hosted SVG, no runtime CDN.\n");
-    } else P.push("Pick one icon family for the whole product; wire-button pairs need accessible names.\n");
-    if (st && st.recipe) P.push(`\nKey CSS recipe for primary surfaces:\n\n\`\`\`css\n${st.recipe}\n\`\`\`\n`);
+      P.push("\n规则：" + ic.rules.join(" / ") + "。图标必须本地托管 SVG，禁运行时 CDN。\n");
+    } else P.push("全站只用一套图标系；纯图标按钮必须有可访问名称。\n");
+    if (st && st.recipe) P.push(`\n关键表面 CSS 配方：\n\n\`\`\`css\n${st.recipe}\n\`\`\`\n`);
     P.push("\n## Do's and Don'ts\n");
     const dos = [], donts = [];
     if (st) {
-      if (st.bestFor) dos.push(`Use for: ${st.bestFor}`);
-      if (st.avoid && (Array.isArray(st.avoid) ? st.avoid.length : true)) (Array.isArray(st.avoid) ? st.avoid : [st.avoid]).forEach(a => donts.push(String(a)));
-      if (st.use) st.use.forEach(u => dos.push(u));
+      if (z(st,"bestFor")) dos.push(`适用：${z(st,"bestFor")}`);
+      if (st.avoid && (Array.isArray(st.avoid) ? st.avoid.length : true)) zlist(st,"avoid").forEach(a => donts.push(String(a)));
+      zlist(st,"use").forEach(u => dos.push(u));
     }
-    dos.push("Keep one style, one icon set, one radius/elevation system across the product.");
-    dos.push("Expose every design value as the front-matter token; no magic numbers in components.");
-    donts.push("No emoji as icons; no mixing icon families.");
-    donts.push("No animating layout properties (width/height/margin); no motion without reduced-motion fallback.");
-    donts.push("No silent fallbacks that hide missing config; surface exact errors.");
+    dos.push("全产品只保留一种风格、一套图标、一个圆角/高度体系。");
+    dos.push("所有设计值以 front matter token 暴露；组件内禁魔数。");
+    donts.push("禁 emoji 当图标；禁混用图标系。");
+    donts.push("禁动画布局属性（width/height/margin）；禁无 reduced-motion 回退的动效。");
+    donts.push("禁用掩盖配置缺失的静默兜底；错误要如实暴露。");
     P.push(dos.map(d => `- ✅ ${d}`).join("\n") + "\n" + donts.map(d => `- ❌ ${d}`).join("\n") + "\n");
     return P.join("\n");
   }

@@ -74,10 +74,26 @@ input { font: inherit; color: inherit; }
 .dp-logo em { font-style: normal; color: var(--dp-accent-text); }
 .dp-tag { color: var(--dp-ink3); font-size: 12px; }
 .dp-top-actions { margin-left: auto; display: flex; gap: 8px; flex: none; }
-.dp-summary {
-  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+.dp-top-row2 {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   max-width: 1560px; margin: 0 auto; padding: 0 28px 10px;
-  overflow-x: auto; scrollbar-width: thin;
+}
+.dp-tabs {
+  flex: none; display: flex; gap: 2px; padding: 2px;
+  border: 1px solid var(--dp-line); border-radius: var(--dp-r2); background: var(--dp-surface2);
+}
+.dp-tab {
+  border: 0; background: transparent; border-radius: var(--dp-r1);
+  padding: 5px 12px; font-size: 13px; font-weight: 550; color: var(--dp-ink2);
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  transition: background var(--dp-t), color var(--dp-t);
+}
+.dp-tab:hover { color: var(--dp-ink); }
+.dp-tab[aria-selected="true"] { background: var(--dp-surface); color: var(--dp-ink); box-shadow: inset 0 0 0 1px var(--dp-line2); }
+.dp-tab-n { font-size: 10.5px; font-weight: 600; color: var(--dp-accent-text); }
+.dp-summary {
+  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; flex: 1;
+  overflow-x: auto; scrollbar-width: thin; padding-bottom: 1px;
 }
 .dp-hint { color: var(--dp-ink3); font-size: 12px; white-space: nowrap; }
 .dp-chip {
@@ -119,7 +135,8 @@ input { font: inherit; color: inherit; }
 @media (max-width: 1180px) { .dp-side { position: static; } }
 
 /* ---------- 分组区块 ---------- */
-.dp-sec { margin-bottom: 40px; scroll-margin-top: 122px; }
+.dp-sec { display: none; }
+.dp-sec.on { display: block; }
 .dp-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .dp-sec-title { margin: 0; font: 650 17px/1.3 var(--dp-sans); letter-spacing: -.01em; }
 .dp-sec-desc { color: var(--dp-ink3); font-size: 12.5px; }
@@ -357,8 +374,6 @@ input { font: inherit; color: inherit; }
 @keyframes dp-rot { to { transform: rotate(1turn); } }
 .dp-empty { border: 1px dashed var(--dp-line2); border-radius: var(--dp-r2); color: var(--dp-ink3); padding: 18px; font-size: 12.5px; grid-column: 1 / -1; }
 .dp-hidden { display: none !important; }
-/* 锚点导航时禁用懒渲染，保证估算高度不参与、定位精确 */
-.dp-anchor .dp-card { content-visibility: visible; }
 .dp-flash { animation: dp-flashk 1.2s ease-out; }
 @keyframes dp-flashk { 0%, 55% { border-color: var(--dp-accent); box-shadow: 0 0 0 3px var(--dp-accent-soft); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .dp-toast {

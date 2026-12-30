@@ -1,5 +1,6 @@
-/* designpick UI — renders DP groups/items, live previews, detail drawer, export dialog, combo preview.
- * Talks to window.DP only. Zero deps, file:// safe. Pack data is repo-trusted; user input is escaped via esc(). */
+/* designpick UI — tab-routed groups (#/style…), live previews, detail drawer, export dialog, combo preview.
+ * Talks to window.DP only. Zero deps, file:// safe. Pack data is repo-trusted; user input escaped via esc().
+ * z(it,f) resolves localized text: pack may ship item.zh = {field: 中文}; falls back to the source field. */
 (function () {
   const $ = s => document.querySelector(s);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -7,6 +8,8 @@
   const ZOOM_OK = window.CSS && CSS.supports && CSS.supports("zoom", "0.5");
   const GROUP_ORDER = ["style", "motion", "icon", "typography", "color"];
   const SELECT_LABEL = { single: "单选", "single-per-category": "每类单选", multi: "可多选" };
+  const z = (it, f) => (it.zh && it.zh[f] != null ? it.zh[f] : it[f]);
+  const zArr = (it, f) => { const v = z(it, f); return Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v) : v; };
   const svg = (d, extra) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || "") + ">" + d + "</svg>";
   const IC = {
     check: svg('<path d="M20 6 9 17l-5-5"/>'),
@@ -16,10 +19,11 @@
     x: svg('<path d="m6 6 12 12M18 6 6 18"/>', ' stroke-width="1.8"')
   };
 
-  const groups = [];           // [{def, items, cards:[{g,it,el,hay}]}]
+  const groups = [];           // [{def, cards:[{g,it,el,hay,_stop}], grid, empty, sec}]
   const filters = {};          // group -> { q, packs:Set|null }
-  let modal = null;            // { root, prev }
-  let liveMotion = [];         // running motion controllers, stopped on pagehide
+  let current = null;          // active tab group name
+  let modal = null;            // { root, close, focusEl }
+  let dragged = false;         // drag-then-click suppression
   let planCache = null;
 
   /* ---------- demo skeleton (mirrors ui-styles template/demo.html) ---------- */
@@ -38,6 +42,7 @@
     const el = document.createElement("div");
     el.className = "dpdemo";
     el.dataset.style = styleId;
+    el.setAttribute("data-nodetail", "");
     el.innerHTML = DEMO_INNER;
     return el;
   }
@@ -61,8 +66,11 @@
     scaleHosts.push([host, el, designW]);
     fitScale(host, el, designW);
   }
-  const ro = window.ResizeObserver ? new ResizeObserver(() => { for (const h of scaleHosts) if (h[0].isConnected) fitScale(h[0], h[1], h[2]); }) : null;
-  if (!ro) window.addEventListener("resize", () => { for (const h of scaleHosts) if (h[0].isConnected) { h[0]._k = -1; fitScale(h[0], h[1], h[2]); } });
+  function fitAll() {
+    for (let i = scaleHosts.length - 1; i >= 0; i--) if (!scaleHosts[i][0].isConnected) scaleHosts.splice(i, 1);
+    for (const h of scaleHosts) fitScale(h[0], h[1], h[2]);
+  }
+  window.addEventListener("resize", () => { for (const h of scaleHosts) h[0]._k = -1; fitAll(); });
 
   /* ---------- helpers ---------- */
   const packShort = pid => String(pid).replace(/^[a-z]+\./, "");
@@ -108,13 +116,16 @@
     }
   }
 
-  /* ---------- search haystack ---------- */
+  /* ---------- search haystack (matches localized + source text) ---------- */
   function hay(it) {
-    return [it.name, (it.aka || []).join(" "), it.keywords || "", it.category || "", it.tagline || "", it.mood || "", it.bestFor || "",
-      it.style || "", it.blurb || "", it.notes || "", it.era || "", it.tier || "", Object.keys(it.tokens || {}).join(" ")].join(" ").toLowerCase();
+    return [it.name, z(it, "name"), (it.aka || []).join(" "), it.keywords, z(it, "keywords"),
+      it.category, z(it, "category"), it.tagline, z(it, "tagline"), it.mood, it.bestFor, z(it, "bestFor"),
+      it.style, it.blurb, it.notes, z(it, "notes"), it.era, z(it, "era"), it.tier, z(it, "tier"),
+      Object.keys(it.tokens || {}).join(" "),
+      it.zh ? Object.values(it.zh).map(v => (v && typeof v === "object" ? Object.values(v).join(" ") : v)).join(" ") : ""].join(" ").toLowerCase();
   }
 
-  /* ---------- renderers ---------- */
+  /* ---------- preview renderers ---------- */
   function pvSwatch(g, it) {
     const pv = document.createElement("div"); pv.className = "dp-pv";
     const pal = (it.palette || []).map(p => p.hex);
@@ -153,9 +164,9 @@
   }
   function pvLive(it) {
     const pv = document.createElement("div"); pv.className = "dp-pv dp-mini";
+    pv.setAttribute("data-nodetail", "");
     const el = demoEl(it.id);
     pv.appendChild(el);
-    if (ro) ro.observe(pv);
     registerScale(pv, el, 640);
     return pv;
   }
@@ -183,6 +194,7 @@
   function buildMotionPV(g, it) {
     const pv = document.createElement("div");
     pv.className = "dp-pv dp-mv";
+    pv.setAttribute("data-nodetail", "");
     const k = it.preview.kind, sp = it.preview.spec || {};
     const html = {
       "card-lift": MVB.lift, "card-tilt": MVB.tilt, "pop-grid": MVB.pop, "scrub-reveal": MVB.scrub,
@@ -262,11 +274,17 @@
     if (k === "scrub-reveal" || k === "parallax") {
       const bar = document.createElement("div");
       bar.className = "mv-scrub";
+      bar.setAttribute("data-nodetail", "");
       bar.innerHTML = '<span class="rail"><span class="fill"></span><span class="knob"></span></span>';
       pv.appendChild(bar);
       const rail = bar.querySelector(".rail");
-      const move = e => { const r = rail.getBoundingClientRect(); setScrub(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); };
-      bar.addEventListener("pointerdown", e => { bar.setPointerCapture(e.pointerId); move(e); });
+      let sx = 0;
+      const move = e => {
+        if (Math.abs(e.clientX - sx) > 4) dragged = true;
+        const r = rail.getBoundingClientRect();
+        setScrub(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+      };
+      bar.addEventListener("pointerdown", e => { dragged = false; sx = e.clientX; bar.setPointerCapture(e.pointerId); move(e); });
       bar.addEventListener("pointermove", e => { if (e.buttons) move(e); });
       setScrub(.35);
     }
@@ -296,7 +314,7 @@
       const b = btn("播放 / 暂停", IC.pause, () => {
         if (playing) { anims.forEach(a => a.pause()); stopped = true; playing = false; b.innerHTML = IC.play; }
         else {
-          if (k === "carousel") { if (timer) clearInterval(timer); }
+          if (k === "carousel" && timer) { clearInterval(timer); timer = 0; }
           anims.forEach(a => { try { a.cancel(); } catch (e) {} });
           anims.length = 0;
           stopped = false; autoLoop();
@@ -322,62 +340,72 @@
     }
     const note = { hover: "悬停体验", mousemove: "移动鼠标体验", scrub: "拖动下方滑条体验" }[it.triggerKind];
     if (note) { const n = document.createElement("span"); n.className = "mv-note"; n.textContent = note; pv.appendChild(n); }
-    liveMotion.push({
-      stop() { stopped = true; if (timer) { clearInterval(timer); clearTimeout(timer); } anims.forEach(a => { try { a.cancel(); } catch (e) {} }); }
-    });
+    pv._stop = function () {
+      stopped = true;
+      if (timer) { clearInterval(timer); clearTimeout(timer); timer = 0; }
+      anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+      anims.length = 0;
+    };
     return pv;
   }
 
-  /* ---------- cards & sections ---------- */
+  /* ---------- cards ---------- */
   function makeCard(g, it) {
     const card = document.createElement("article");
     card.className = "dp-card";
     card.tabIndex = 0;
     card.setAttribute("role", "button");
-    card.setAttribute("aria-label", "查看 " + it.name + " 详情");
+    card.setAttribute("aria-label", "查看 " + z(it, "name") + " 详情");
     const pv = it._pv();
     if (pv) card.appendChild(pv);
     const chk = document.createElement("button");
     chk.type = "button"; chk.className = "dp-check"; chk.title = "选择 / 取消选择";
-    chk.setAttribute("aria-label", "选择 " + it.name);
+    chk.setAttribute("aria-label", "选择 " + z(it, "name"));
     chk.innerHTML = IC.check;
     chk.addEventListener("click", e => { e.stopPropagation(); DP.choose(g, it.id); });
     card.appendChild(chk);
     const meta = document.createElement("div"); meta.className = "dp-meta";
     meta.innerHTML = it._meta();
     card.appendChild(meta);
-    card.addEventListener("click", () => openDrawer(g, it));
+    card.addEventListener("click", e => {
+      if (e.target.closest("button, input, a, label, [data-nodetail]")) return;
+      if (dragged) { dragged = false; return; }
+      openDrawer(g, it);
+    });
     card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(g, it); } });
-    return card;
+    const entry = { g, it, el: card, hay: hay(it) };
+    const mv = card.querySelector(".dp-mv");
+    if (mv) entry._stop = () => mv._stop && mv._stop();
+    return entry;
   }
 
   function metaStyle(it) {
-    const extra = it._pack === "styles.ui-styles" ? "live" : it._pack === "styles.gallery" ? (it.slug || "") : it._pack === "styles.deep" ? (it.type || "") : "";
+    const extra = it._pack === "styles.ui-styles" ? "live" : it._pack === "styles.gallery" ? (it.slug || "") : it._pack === "styles.deep" ? z(it, "type") : "";
     const tags = [];
-    if (it.era) tags.push(it.era);
-    if (it.complexity) tags.push("复杂度 " + it.complexity);
-    if (it.type && it._pack === "styles.deep") tags.push(it.type);
-    return '<div class="dp-name">' + esc(it.name) + (extra ? '<span class="dp-name-extra">' + esc(extra) + "</span>" : "") + "</div>" +
-      '<div class="dp-line2">' + esc(it.tagline || it.description || "") + "</div>" +
+    if (it.era) tags.push(z(it, "era"));
+    if (it.complexity) tags.push("复杂度 " + z(it, "complexity"));
+    if (it.type && it._pack === "styles.deep") tags.push(z(it, "type"));
+    return '<div class="dp-name">' + esc(z(it, "name")) + (extra ? '<span class="dp-name-extra">' + esc(extra) + "</span>" : "") + "</div>" +
+      '<div class="dp-line2">' + esc(z(it, "tagline") || z(it, "description")) + "</div>" +
       (tags.length ? '<div class="dp-tagrow">' + tags.map(t => '<span class="dp-tagx">' + esc(t) + "</span>").join("") + "</div>" : "");
   }
   function metaMotion(it) {
-    return '<div class="dp-name">' + esc(it.name) + '<span class="dp-name-extra">' + esc(it.tier) + "</span></div>" +
-      '<div class="dp-line2">Do：' + esc(it.do) + " ｜ Don't：" + esc(it.dont) + "</div>" +
+    return '<div class="dp-name">' + esc(z(it, "name")) + '<span class="dp-name-extra">' + esc(z(it, "tier")) + "</span></div>" +
+      '<div class="dp-line2">Do：' + esc(z(it, "do")) + " ｜ Don't：" + esc(z(it, "dont")) + "</div>" +
       '<div class="dp-tagrow"><span class="dp-tagx">' + esc(it.trigger) + '</span><span class="dp-tagx dp-tagx-mono">' + esc(it.duration) + '</span><span class="dp-tagx dp-tagx-mono">' + esc(it.easing) + "</span></div>";
   }
   function metaIcon(it) {
-    return '<div class="dp-name">' + esc(it.name) + '<span class="dp-name-extra">' + esc(it.count) + "</span></div>" +
-      '<div class="dp-line2">' + esc(it.blurb) + "</div>" +
-      '<div class="dp-tagrow"><span class="dp-tagx">' + esc(it.style) + '</span><span class="dp-tagx">' + esc(it.license) + "</span></div>";
+    return '<div class="dp-name">' + esc(z(it, "name")) + '<span class="dp-name-extra">' + esc(it.count) + "</span></div>" +
+      '<div class="dp-line2">' + esc(z(it, "blurb")) + "</div>" +
+      '<div class="dp-tagrow"><span class="dp-tagx">' + esc(z(it, "style")) + '</span><span class="dp-tagx">' + esc(it.license) + "</span></div>";
   }
   function metaFont(it) {
-    return '<div class="dp-name">' + esc(it.name) + '<span class="dp-name-extra">' + esc(it.category) + "</span></div>" +
-      '<div class="dp-line2">' + esc(it.mood) + " ｜ " + esc(it.bestFor) + "</div>";
+    return '<div class="dp-name">' + esc(z(it, "name")) + '<span class="dp-name-extra">' + esc(z(it, "category")) + "</span></div>" +
+      '<div class="dp-line2">' + esc(z(it, "mood")) + " ｜ " + esc(z(it, "bestFor")) + "</div>";
   }
   function metaColor(it) {
-    return '<div class="dp-name">' + esc(it.name) + '<span class="dp-name-extra">' + Object.keys(it.tokens).length + " tokens</span></div>" +
-      '<div class="dp-line2">' + esc(it.notes || "") + "</div>";
+    return '<div class="dp-name">' + esc(z(it, "name")) + '<span class="dp-name-extra">' + Object.keys(it.tokens).length + " tokens</span></div>" +
+      '<div class="dp-line2">' + esc(z(it, "notes")) + "</div>";
   }
 
   function cardPreset(g, it) {
@@ -398,66 +426,104 @@
     return metaStyle(it);
   }
 
-  function renderAll() {
-    const main = $("#dp-main");
-    main.innerHTML = "";
-    let gi = GROUP_ORDER.filter(n => DP.groups().some(d => d.name === n));
-    const rest = DP.groups().map(d => d.name).filter(n => !gi.includes(n));
-    for (const gname of gi.concat(rest)) {
-      const def = DP.groups().find(d => d.name === gname);
-      const items = DP.items(gname);
-      filters[gname] = filters[gname] || { q: "", packs: null };
-      const sec = document.createElement("section");
-      sec.className = "dp-sec"; sec.id = "grp-" + gname;
-      const byPack = {};
-      items.forEach(it => { byPack[it._pack] = (byPack[it._pack] || 0) + 1; });
-      sec.innerHTML =
-        '<div class="dp-sec-head"><h2 class="dp-sec-title">' + esc(def.label) + "</h2>" +
-        '<span class="dp-badge dp-badge-accent">' + (SELECT_LABEL[def.select] || def.select) + "</span>" +
-        '<span class="dp-badge">' + items.length + " 项 · " + def.packs.length + ' 个 pack</span>' +
-        '<span class="dp-sec-desc">' + esc(def.description) + "</span></div>" +
-        '<div class="dp-sec-tools"><input class="dp-search" type="search" placeholder="搜索' + esc(def.label) + '（名称 / 关键词）" aria-label="搜索' + esc(def.label) + '">' +
-        Object.keys(byPack).map(pid => '<button type="button" class="dp-packchip" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] + "</button>").join("") +
-        '<span class="dp-count" data-count></span></div>';
-      const grid = document.createElement("div");
-      grid.className = "dp-grid";
-      const grp = { def, items, cards: [] };
-      for (const it of items) {
-        it._pv = () => cardPreset(gname, it);
-        it._meta = () => cardMetaPreset(gname, it);
-        const el = makeCard(gname, it);
-        grp.cards.push({ g: gname, it, el, hay: hay(it) });
-        grid.appendChild(el);
-      }
-      sec.appendChild(grid);
-      const empty = document.createElement("div");
-      empty.className = "dp-empty dp-hidden";
-      empty.textContent = "没有匹配的条目——换个关键词，或点来源 chip 取消筛选。";
-      grid.appendChild(empty);
-      const inp = sec.querySelector(".dp-search");
-      let deb = 0;
-      inp.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { filters[gname].q = inp.value.trim().toLowerCase(); applyFilter(gname); }, 150); });
-      sec.querySelectorAll(".dp-packchip").forEach(ch => ch.addEventListener("click", () => {
-        const f = filters[gname];
-        const set = f.packs ? new Set(f.packs) : new Set(Object.keys(byPack));
-        const pid = ch.dataset.pack;
-        set.has(pid) ? set.delete(pid) : set.add(pid);
-        if (set.size === Object.keys(byPack).length) set.clear();
-        f.packs = set.size ? set : null;
-        ch.setAttribute("aria-pressed", String(set.has(pid)));
-        applyFilter(gname);
-      }));
-      main.appendChild(sec);
-      groups.push(grp);
+  /* ---------- tabs & sections ---------- */
+  function orderedGroups() {
+    const defs = DP.groups();
+    const head = GROUP_ORDER.filter(n => defs.some(d => d.name === n));
+    return head.concat(defs.map(d => d.name).filter(n => !GROUP_ORDER.includes(n)));
+  }
+
+  function buildSection(gname) {
+    const def = DP.groups().find(d => d.name === gname);
+    const items = DP.items(gname);
+    filters[gname] = filters[gname] || { q: "", packs: null };
+    const sec = document.createElement("section");
+    sec.className = "dp-sec"; sec.id = "grp-" + gname;
+    sec.setAttribute("role", "tabpanel"); sec.setAttribute("aria-label", def.label);
+    const byPack = {};
+    items.forEach(it => { byPack[it._pack] = (byPack[it._pack] || 0) + 1; });
+    sec.innerHTML =
+      '<div class="dp-sec-head"><h2 class="dp-sec-title">' + esc(def.label) + "</h2>" +
+      '<span class="dp-badge dp-badge-accent">' + (SELECT_LABEL[def.select] || def.select) + "</span>" +
+      '<span class="dp-badge">' + items.length + " 项 · " + def.packs.length + ' 个 pack</span>' +
+      '<span class="dp-sec-desc">' + esc(def.description) + "</span></div>" +
+      '<div class="dp-sec-tools"><input class="dp-search" type="search" placeholder="搜索' + esc(def.label) + '（名称 / 关键词）" aria-label="搜索' + esc(def.label) + '">' +
+      Object.keys(byPack).map(pid => '<button type="button" class="dp-packchip" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] + "</button>").join("") +
+      '<span class="dp-count" data-count></span></div>';
+    const grid = document.createElement("div");
+    grid.className = "dp-grid";
+    const empty = document.createElement("div");
+    empty.className = "dp-empty dp-hidden";
+    empty.textContent = "没有匹配的条目——换个关键词，或点来源 chip 取消筛选。";
+    grid.appendChild(empty);
+    sec.appendChild(grid);
+    const inp = sec.querySelector(".dp-search");
+    let deb = 0;
+    inp.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { filters[gname].q = inp.value.trim().toLowerCase(); applyFilter(gname); }, 150); });
+    sec.querySelectorAll(".dp-packchip").forEach(ch => ch.addEventListener("click", () => {
+      const f = filters[gname];
+      const set = f.packs ? new Set(f.packs) : new Set(Object.keys(byPack));
+      const pid = ch.dataset.pack;
+      set.has(pid) ? set.delete(pid) : set.add(pid);
+      if (set.size === Object.keys(byPack).length) set.clear();
+      f.packs = set.size ? set : null;
+      ch.setAttribute("aria-pressed", String(set.has(pid)));
       applyFilter(gname);
+    }));
+    $("#dp-main").appendChild(sec);
+    const grp = { def, cards: [], grid, empty, sec };
+    groups.push(grp);
+    return grp;
+  }
+
+  function rebuildGrid(grp) {
+    grp.cards.forEach(c => c._stop && c._stop());
+    grp.grid.innerHTML = "";
+    grp.cards = [];
+    for (const it of DP.items(grp.def.name)) {
+      it._pv = () => cardPreset(grp.def.name, it);
+      it._meta = () => cardMetaPreset(grp.def.name, it);
+      const entry = makeCard(grp.def.name, it);
+      grp.cards.push(entry);
+      grp.grid.appendChild(entry.el);
     }
-    updateSelectionUI();
+    grp.grid.appendChild(grp.empty);
+    applyFilter(grp.def.name);
+    fitAll();
+  }
+
+  function showTab(gname) {
+    if (!groups.some(x => x.def.name === gname)) gname = groups[0].def.name;
+    current = gname;
+    for (const grp of groups) {
+      const on = grp.def.name === gname;
+      grp.sec.classList.toggle("on", on);
+      if (!on) grp.cards.forEach(c => c._stop && c._stop());
+    }
+    rebuildGrid(groups.find(x => x.def.name === gname));
+    document.querySelectorAll(".dp-tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.g === gname)));
+    window.scrollTo(0, 0);
+  }
+
+  function buildTabsBar() {
+    const bar = $("#dp-tabs");
+    bar.innerHTML = "";
+    for (const grp of groups) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "dp-tab"; b.dataset.g = grp.def.name;
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false");
+      b.innerHTML = esc(grp.def.label) + '<span class="dp-tab-n"></span>';
+      b.addEventListener("click", () => {
+        if (location.hash !== "#/" + grp.def.name) location.hash = "#/" + grp.def.name;
+        showTab(grp.def.name);
+      });
+      bar.appendChild(b);
+    }
   }
 
   function applyFilter(gname) {
     const grp = groups.find(x => x.def.name === gname);
     const f = filters[gname];
-    const sec = $("#grp-" + gname);
     let n = 0;
     for (const c of grp.cards) {
       const okPack = !f.packs || f.packs.has(c.it._pack);
@@ -466,8 +532,8 @@
       c.el.classList.toggle("dp-hidden", !show);
       if (show) n++;
     }
-    sec.querySelector(".dp-count").textContent = (f.q || f.packs) ? n + " / " + grp.cards.length + " 项" : "";
-    sec.querySelector(".dp-empty").classList.toggle("dp-hidden", n > 0);
+    grp.sec.querySelector(".dp-count").textContent = (f.q || f.packs) ? n + " / " + grp.cards.length + " 项" : "";
+    grp.empty.classList.toggle("dp-hidden", n > 0);
   }
 
   /* ---------- selection sync ---------- */
@@ -482,6 +548,10 @@
       const sel = selectedIds(grp.def.name);
       for (const c of grp.cards) c.el.dataset.sel = sel.has(c.it.id) ? "1" : "0";
     }
+    document.querySelectorAll(".dp-tab").forEach(t => {
+      const n = selectedIds(t.dataset.g).size;
+      t.querySelector(".dp-tab-n").textContent = n ? n : "";
+    });
     renderSummary();
     renderCombo();
     const ex = $("#dp-export-modal");
@@ -503,9 +573,9 @@
       bar.appendChild(b);
       return;
     }
-    for (const gname of GROUP_ORDER) {
-      const def = DP.groups().find(d => d.name === gname);
-      if (!def) continue;
+    for (const grp of groups) {
+      const gname = grp.def.name;
+      const def = grp.def;
       const s = DP.getSelected(gname);
       const chip = document.createElement("button");
       chip.type = "button";
@@ -516,10 +586,16 @@
       } else if (def.select === "single-per-category") {
         chip.innerHTML = '<span class="dp-chip-g">' + esc(def.label) + "</span>" + Object.keys(s).length + " 项";
       } else {
-        chip.innerHTML = IC.check + '<span class="dp-chip-g">' + esc(def.label) + "</span>" + esc(s.name);
+        chip.innerHTML = IC.check + '<span class="dp-chip-g">' + esc(def.label) + "</span>" + esc(z(s, "name"));
       }
       chip.addEventListener("click", () => {
-        $("#grp-" + gname).scrollIntoView({ behavior: RM.matches ? "auto" : "smooth", block: "start" });
+        if (current !== gname) { location.hash = "#/" + gname; showTab(gname); }
+        const sel = selectedIds(gname);
+        const c = grp.cards.find(x => sel.has(x.it.id));
+        if (c) requestAnimationFrame(() => {
+          c.el.scrollIntoView({ block: "center", behavior: RM.matches ? "auto" : "smooth" });
+          c.el.classList.remove("dp-flash"); void c.el.offsetWidth; c.el.classList.add("dp-flash");
+        });
       });
       bar.appendChild(chip);
     }
@@ -544,7 +620,7 @@
   function kvTable(rows) {
     return '<table class="dp-kv"><tbody>' + rows.map(([k, v, raw]) => "<tr><td>" + esc(k) + "</td><td>" + (raw ? v : esc(v)) + "</td></tr>").join("") + "</tbody></table>";
   }
-  function codeBlock(code, lang) {
+  function codeBlock(code) {
     return '<div class="dp-code"><pre><code>' + esc(code) + '</code></pre><button type="button" class="dp-btn dp-btn-sm dp-copy-btn" data-copy>' + "复制</button></div>";
   }
   function listSec(h, arr, cls) {
@@ -552,58 +628,63 @@
   }
   function detailSections(g, it) {
     const out = [];
-    if (it.tagline) out.push(sec("定调 Tagline", '<p style="color:var(--dp-ink)">' + esc(it.tagline) + "</p>"));
-    if (it.description) out.push(sec("说明 Description", "<p>" + esc(it.description) + "</p>"));
+    if (it.tagline) out.push(sec("定调 Tagline", '<p style="color:var(--dp-ink)">' + esc(z(it, "tagline")) + "</p>"));
+    if (it.description) out.push(sec("说明 Description", "<p>" + esc(z(it, "description")) + "</p>"));
     const kv = [];
-    if (it.era) kv.push(["年代/源流", it.era]);
-    if (it.type) kv.push(["类别", it.type]);
-    if (it.complexity) kv.push(["复杂度", it.complexity]);
-    if (it.category) kv.push(["分类", it.category]);
-    if (it.tier) kv.push(["档位", it.tier]);
+    if (it.era) kv.push(["年代/源流", z(it, "era")]);
+    if (it.type) kv.push(["类别", z(it, "type")]);
+    if (it.complexity) kv.push(["复杂度", z(it, "complexity")]);
+    if (it.category) kv.push(["分类", z(it, "category")]);
+    if (it.tier) kv.push(["档位", z(it, "tier")]);
     if (it.trigger) kv.push(["触发", it.trigger]);
     if (it.duration) kv.push(["时长", it.duration]);
     if (it.easing) kv.push(["缓动", it.easing + (it.cubic ? "（" + it.cubic + "）" : "")]);
-    if (it.keywords) kv.push(["关键词", it.keywords]);
-    if (it.style) kv.push(["形态", it.style]);
+    if (it.keywords) kv.push(["关键词", z(it, "keywords")]);
+    if (it.style) kv.push(["形态", z(it, "style")]);
     if (it.count) kv.push(["数量", it.count]);
     if (it.license) kv.push(["许可", it.license]);
     if (it.install) kv.push(["安装", it.install]);
     if (it.gallery) kv.push(["画廊", '<a href="' + esc(it.gallery) + '" target="_blank" rel="noopener">' + esc(it.gallery) + "</a>", true]);
     if (it.headingFont) kv.push(["标题字体", it.headingFont]);
     if (it.bodyFont) kv.push(["正文字体", it.bodyFont]);
-    if (it.mood) kv.push(["气质", it.mood]);
-    if (it.bestFor) kv.push(["适用", it.bestFor]);
-    if (it.usage) kv.push(["定位", it.usage]);
-    if (it.notes) kv.push(["注记", it.notes]);
+    if (it.mood) kv.push(["气质", z(it, "mood")]);
+    if (it.bestFor) kv.push(["适用", z(it, "bestFor")]);
+    if (it.usage) kv.push(["定位", z(it, "usage")]);
+    if (it.notes) kv.push(["注记", z(it, "notes")]);
     if (it.lightMode) kv.push(["明/暗/移动/无障碍", [it.lightMode, it.darkMode, it.mobile, it.accessibility].filter(Boolean).join(" / ")]);
     if (kv.length) out.push(sec("属性", kvTable(kv)));
-    if ((it.use || []).length) out.push(listSec("适用 Use", it.use, "dp-li-good"));
-    if (Array.isArray(it.avoid) && it.avoid.length) out.push(listSec("回避 Avoid", it.avoid, "dp-li-bad"));
-    else if (it.avoid && typeof it.avoid === "string") out.push(sec("回避 Avoid", "<p>" + esc(it.avoid) + "</p>"));
-    if (it.do) out.push(listSec("要点 Do", [it.do], "dp-li-good"));
-    if (it.dont) out.push(listSec("禁忌 Don't", [it.dont], "dp-li-bad"));
-    if (it.perf) out.push(sec("性能", "<p>" + esc(it.perf) + "</p>"));
-    if (it.framework) out.push(sec("框架注意", "<p>" + esc(it.framework) + "</p>"));
-    if ((it.features || []).length) out.push(sec("风格特征", "<ul>" + it.features.map(f => "<li><b>" + esc(f.t) + "</b>：" + esc(f.d) + "</li>").join("") + "</ul>"));
+    const use = zArr(it, "use");
+    if ((use || []).length) out.push(listSec("适用 Use", use, "dp-li-good"));
+    const av = zArr(it, "avoid");
+    if (Array.isArray(av) && av.length) out.push(listSec("回避 Avoid", av, "dp-li-bad"));
+    else if (av && typeof av === "string") out.push(sec("回避 Avoid", "<p>" + esc(av) + "</p>"));
+    if (it.do) out.push(listSec("要点 Do", [z(it, "do")], "dp-li-good"));
+    if (it.dont) out.push(listSec("禁忌 Don't", [z(it, "dont")], "dp-li-bad"));
+    if (it.perf) out.push(sec("性能", "<p>" + esc(z(it, "perf")) + "</p>"));
+    if (it.framework) out.push(sec("框架注意", "<p>" + esc(z(it, "framework")) + "</p>"));
+    const feats = zArr(it, "features");
+    if ((feats || []).length) out.push(sec("风格特征", "<ul>" + feats.map(f => "<li><b>" + esc(f.t) + "</b>：" + esc(f.d) + "</li>").join("") + "</ul>"));
     if ((it.palette || []).length) out.push(sec("色板", '<div class="dp-swatch-line">' + it.palette.map(p => '<i style="background:' + esc(p.hex) + '" title="' + esc(p.hex + (p.label ? " · " + p.label : "")) + '"></i>').join("") + "</div><p style='margin-top:6px'>" + it.palette.map(p => "<code>" + esc(p.hex) + "</code>").join(" ") + "</p>"));
     const sw = v => '<code>' + esc(v) + '</code> <span style="display:inline-block;width:26px;height:13px;border-radius:3px;border:1px solid var(--dp-line);vertical-align:-2px;background:' + esc(String(v).split(" ")[0]) + '"></span>';
     if (it.tokens && g !== "color") out.push(sec("设计变量", kvTable(Object.entries(it.tokens).map(([k, v]) => [k, sw(v), true]))));
     if (it.tokens && g === "color") out.push(sec("色板 Tokens", kvTable(Object.entries(it.tokens).map(([k, v]) => [k, sw(v), true]))));
-    if (it.rules) out.push(listSec("使用规则", it.rules));
+    const rules = zArr(it, "rules");
+    if (rules) out.push(listSec("使用规则", rules));
     if (it.samples) out.push(sec("代表图标", '<div class="dp-iconpv" style="border:1px solid var(--dp-line);border-radius:var(--dp-r2);grid-template-columns:repeat(7,1fr)">' + it.samples.map(s => '<span class="dp-ic" title="' + esc(s.label) + " · " + esc(s.icon) + '">' + s.svg + "</span>").join("") + "</div><p style='margin-top:6px;font-size:12px'>" + it.samples.map(s => "<code>" + esc(s.icon) + "</code>").join(" ") + "</p>"));
     if (it.headingFont) out.push(sec("样字", '<div class="dp-fontpv" style="border:1px solid var(--dp-line);border-radius:var(--dp-r2)"><div class="fp-head ' + FCLS[fontKind(it.headingFont, "heading", it.category)] + '">大道至简 Less, but better</div><div class="fp-body ' + FCLS[fontKind(it.bodyFont, "body", it.category)] + '">The quick brown fox jumps over the lazy dog · 0123456789 中英混排。</div></div>'));
     if (it.gfonts) out.push(sec("Google Fonts 链接（生产环境建议本地托管 woff2）", codeBlock(it.gfonts)));
     if (it.cssImport) out.push(sec("CSS @import", codeBlock(it.cssImport)));
     if (it.tailwind) out.push(sec("Tailwind 配置", codeBlock(it.tailwind)));
-    if (it.promptKeywords) out.push(sec("AI prompt 关键词", codeBlock(it.promptKeywords)));
-    if (it.cssKeywords) out.push(sec("CSS/技术要点", codeBlock(it.cssKeywords)));
-    if (it.checklist) out.push(sec("实现清单", "<p>" + esc(it.checklist) + "</p>"));
-    if (it.designVars) out.push(sec("设计变量说明", codeBlock(it.designVars)));
-    if (it.effects) out.push(sec("效果基调", "<p>" + esc(it.effects) + "</p>"));
+    if (it.promptKeywords) out.push(sec("AI prompt 关键词", codeBlock(z(it, "promptKeywords"))));
+    if (it.cssKeywords) out.push(sec("CSS/技术要点", codeBlock(z(it, "cssKeywords"))));
+    if (it.checklist) out.push(sec("实现清单", "<p>" + esc(z(it, "checklist")) + "</p>"));
+    if (it.designVars) out.push(sec("设计变量说明", codeBlock(z(it, "designVars"))));
+    if (it.effects) out.push(sec("效果基调", "<p>" + esc(z(it, "effects")) + "</p>"));
     if (it.recipe) out.push(sec("关键 CSS 配方", codeBlock(it.recipe)));
     if (it.gsap) out.push(sec("GSAP 实现片段", codeBlock(it.gsap)));
-    if (it.blurb) out.push(sec("定位", "<p>" + esc(it.blurb) + "</p>"));
-    if ((it.aka || []).length) out.push(sec("别名", "<p>" + esc(it.aka.join(" · ")) + "</p>"));
+    if (it.blurb) out.push(sec("定位", "<p>" + esc(z(it, "blurb")) + "</p>"));
+    const aka = zArr(it, "aka");
+    if ((aka || []).length) out.push(sec("别名", "<p>" + esc(aka.join(" · ")) + "</p>"));
     return out;
   }
 
@@ -614,7 +695,7 @@
     const wrap = document.createElement("div");
     wrap.innerHTML = '<div class="dp-veil" id="dp-drawer-veil"></div>' +
       '<div class="dp-drawer" role="dialog" aria-modal="true" aria-labelledby="dp-drawer-title" id="dp-drawer">' +
-      '<div class="dp-drawer-head"><div style="min-width:0"><h3 class="dp-drawer-title" id="dp-drawer-title">' + esc(it.name) + '</h3><div class="dp-drawer-sub">' + esc(def.label) + " · 来自 " + esc(it._pack) + "</div></div>" +
+      '<div class="dp-drawer-head"><div style="min-width:0"><h3 class="dp-drawer-title" id="dp-drawer-title">' + esc(z(it, "name")) + '</h3><div class="dp-drawer-sub">' + esc(def.label) + " · 来自 " + esc(it._pack) + "</div></div>" +
       '<button type="button" class="dp-x" data-close aria-label="关闭">' + IC.x + "</button></div>" +
       '<div class="dp-drawer-body">' + detailSections(g, it).join("") + "</div>" +
       '<div class="dp-drawer-foot"><button type="button" class="dp-btn dp-btn-primary" data-choose></button><button type="button" class="dp-btn" data-close>关闭</button></div></div>';
@@ -624,11 +705,11 @@
     modal = { root, close: () => { veil.classList.remove("on"); drawer.classList.remove("on"); setTimeout(() => root.remove(), 220); document.body.style.overflow = ""; if (prev && prev.focus) prev.focus(); modal = null; }, focusEl: drawer };
     const syncBtn = () => {
       const sel = selectedIds(g).has(it.id);
-      root.querySelector("[data-choose]").textContent = sel ? "取消选择" : (def.select === "single-per-category" ? "选择此项（" + it.category + "）" : "选择此项");
+      root.querySelector("[data-choose]").textContent = sel ? "取消选择" : (def.select === "single-per-category" ? "选择此项（" + z(it, "category") + "）" : "选择此项");
     };
     syncBtn();
     root.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal && modal.close()));
-    root.querySelector(".dp-veil").addEventListener("click", () => modal && modal.close());
+    veil.addEventListener("click", () => modal && modal.close());
     root.querySelector("[data-choose]").addEventListener("click", () => { DP.choose(g, it.id); syncBtn(); });
     root.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copyText(b.parentElement.querySelector("code").textContent, "内容")));
     requestAnimationFrame(() => { veil.classList.add("on"); drawer.classList.add("on"); });
@@ -647,9 +728,8 @@
       '<div class="dp-modal-head"><h3 class="dp-modal-title" id="dp-exp-title">导出设计方案</h3><div style="margin-left:auto"><button type="button" class="dp-x" data-close aria-label="关闭">' + IC.x + "</button></div></div>" +
       '<div class="dp-modal-body" id="dp-exp-body"></div></div>';
     document.body.appendChild(wrap);
-    const modal2 = { root: wrap, close: () => { wrap.querySelector(".dp-veil").classList.remove("on"); wrap.querySelector(".dp-modal").classList.remove("on"); setTimeout(() => wrap.remove(), 220); document.body.style.overflow = ""; if (prev && prev.focus) prev.focus(); modal = null; }, focusEl: wrap.querySelector(".dp-modal") };
-    modal = modal2;
-    wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal2.close()));
+    modal = { root: wrap, close: () => { wrap.querySelector(".dp-veil").classList.remove("on"); wrap.querySelector(".dp-modal").classList.remove("on"); setTimeout(() => wrap.remove(), 220); document.body.style.overflow = ""; if (prev && prev.focus) prev.focus(); modal = null; }, focusEl: wrap.querySelector(".dp-modal") };
+    wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal && modal.close()));
     syncExportModal(wrap);
     const veil = wrap.querySelector(".dp-veil");
     requestAnimationFrame(() => { veil.classList.add("on"); wrap.querySelector(".dp-modal").classList.add("on"); });
@@ -668,7 +748,7 @@
          '<div style="display:flex;gap:8px;margin-top:2px"><button type="button" class="dp-btn dp-btn-sm" data-copymd>复制 DESIGN.md 全文</button></div>',
          '<div class="dp-modal-note">DESIGN.md 导出后可用 <code>npx @google/design.md lint DESIGN.md</code> 自检（该命令走 npm registry 下载，需联网）。</div>']
         .join("")
-      : '<div class="dp-empty">尚未选择任何内容 —— 先在上方各组挑：风格 / 动效 / 图标 / 字体 / 配色，选择会自动保存（localStorage），回来接着挑。</div>';
+      : '<div class="dp-empty">尚未选择任何内容 —— 先在上方各分组 tab 里挑：风格 / 动效 / 图标 / 字体 / 配色，选择会自动保存（localStorage），回来接着挑。</div>';
     if (!has) return;
     body.querySelectorAll("[data-dl]").forEach(b => b.addEventListener("click", () => {
       const key = b.dataset.dl;
@@ -680,7 +760,7 @@
     body.querySelector("[data-copymd]").addEventListener("click", e => copyText(planCache.designmd, "DESIGN.md").then(ok => { if (ok) e.target.textContent = "已复制 ✓"; setTimeout(() => { if (modal) e.target.textContent = "复制 DESIGN.md 全文"; }, 2000); }));
   }
 
-  /* ---------- 组合预览 ---------- */
+  /* ---------- 组合预览（右列 sticky，任何 tab 可达） ---------- */
   const COLOR_MAP = { "background": "--bg", "foreground": "--fg", "card": "--surface", "border": "--border", "muted": "--muted", "primary": "--accent", "on primary": "--accent-fg", "destructive": "--err", "ring": "--ok" };
   function comboIcons(ic) {
     const want = ["home", "navigation", "search", "notifications", "user"];
@@ -697,11 +777,11 @@
     const ty = DP.getSelected("typography");
     const co = DP.getSelected("color");
     const parts = [];
-    if (st) parts.push("风格 " + st.name);
+    if (st) parts.push("风格 " + z(st, "name"));
     if (mo.length) parts.push("动效 " + mo.length + " 条");
-    if (ic) parts.push("图标 " + ic.name);
+    if (ic) parts.push("图标 " + z(ic, "name"));
     if (ty) parts.push("字体 " + ty.headingFont + " + " + ty.bodyFont);
-    if (co) parts.push("配色 " + co.name);
+    if (co) parts.push("配色 " + z(co, "name"));
     const head = '<div class="dp-side-head"><span class="dp-side-title">你的项目会长这样</span><span class="dp-badge" style="margin-left:auto">' + (parts.length ? parts.length + " 项已选" : "实时合成") + "</span></div>";
     if (!parts.length) {
       side.innerHTML = '<div class="dp-side-card">' + head + '<div class="dp-side-body"><div class="dp-combo-empty"><b style="color:var(--dp-ink)">组合预览：还没开始</b><span>先选一个<b>视觉风格</b>（推荐 live 标签的 18 种，可真实渲染），再配图标 / 字体 / 配色 —— 这个区域会实时合成一个可交互的界面样张；动效类选中 hover 后会应用到样张卡片上。</span><button type="button" class="dp-btn dp-btn-sm" id="dp-combo-preset" style="justify-self:start">载入示例组合</button></div></div></div>';
@@ -713,7 +793,7 @@
     body.className = "dp-side-card";
     const live = st && st.preview && st.preview.type === "live-css";
     let html = head + '<div class="dp-side-body"><div class="dp-mini" id="dp-combo-demo" data-autoh style="height:auto"></div>';
-    if (ic) html += '<div class="dp-combo-icons">' + comboIcons(ic) + "<span>" + esc(ic.name) + "</span></div>";
+    if (ic) html += '<div class="dp-combo-icons">' + comboIcons(ic) + "<span>" + esc(z(ic, "name")) + "</span></div>";
     html += '<div class="dp-combo-note">' + (parts.map(esc).join(" ＋ ")) + "；点导出拿 DESIGN.md / tokens.css 交给 AI 编码智能体。";
     if (!live && st) html += "<br>注：该风格为描述型数据（无内联 CSS），样张按中性基座呈现，导出内容不受影响。";
     if (!ic) html += "<br>注：未选图标系列，导航暂用文字链接。";
@@ -734,7 +814,6 @@
       if (sv) sv.style.fontWeight = "800";
       if (fontKind(ty.headingFont, "heading", ty.category) === "disp") { if (hd) hd.style.letterSpacing = "-.03em"; if (sv) sv.style.letterSpacing = "-.03em"; }
     }
-    if (ro) ro.observe(host);
     registerScale(host, el, 900);
     const hov = mo.find(m => m.preview && (m.preview.kind === "card-lift" || m.preview.kind === "card-tilt"));
     if (hov) applyComboHover(el, hov);
@@ -782,7 +861,7 @@
     foot.appendChild(inner);
   }
 
-  /* ---------- global keys ---------- */
+  /* ---------- global keys / links ---------- */
   document.addEventListener("keydown", e => {
     if (e.key === "Escape" && modal) { modal.close(); return; }
     if (e.key === "Tab" && modal && modal.focusEl) {
@@ -794,7 +873,14 @@
     }
   });
   document.addEventListener("click", e => { if (e.target.closest("[data-nolink]")) e.preventDefault(); });
-  window.addEventListener("pagehide", () => liveMotion.forEach(m => m.stop()));
+  window.addEventListener("pagehide", () => { for (const grp of groups) grp.cards.forEach(c => c._stop && c._stop()); });
+
+  /* ---------- hash routing ---------- */
+  function hashGroup() { const m = /^#\/([a-z-]+)/.exec(location.hash); return m ? m[1] : null; }
+  window.addEventListener("hashchange", () => {
+    const g = hashGroup();
+    if (g && g !== current && groups.some(x => x.def.name === g)) showTab(g);
+  });
 
   /* ---------- boot ---------- */
   $("#dp-clear").addEventListener("click", () => DP.clear());
@@ -806,6 +892,7 @@
   });
   DP.subscribe(updateSelectionUI);
   DP.load(window.DP_SOURCES, () => {
+    $("#dp-main").innerHTML = "";
     const css = DP.items("style").filter(i => i.preview && i.preview.type === "live-css").map(i => i.preview.css).join("\n");
     const st = document.createElement("style");
     st.textContent = css;
@@ -815,17 +902,14 @@
       $("#dp-loading-text") && $("#dp-loading-text").remove();
       return;
     }
-    renderAll();
+    for (const gname of orderedGroups()) buildSection(gname);
+    buildTabsBar();
+    const g0 = hashGroup();
+    const target = g0 && groups.some(x => x.def.name === g0) ? g0 : groups[0].def.name;
+    if (location.hash !== "#/" + target) history.replaceState(null, "", "#/" + target);
+    showTab(target);
     renderFooter();
     updateSelectionUI();
-    if (location.hash) {
-      document.body.classList.add("dp-anchor");
-      const t = document.querySelector(location.hash);
-      if (t) requestAnimationFrame(() => requestAnimationFrame(() => t.scrollIntoView()));
-    }
-    if (new URLSearchParams(location.search).get("preset") === "1" && !DP.hasSelection()) {
-      const s = DP.getSelected("style");
-      if (!s) applyPreset();
-    }
+    if (new URLSearchParams(location.search).get("preset") === "1" && !DP.hasSelection()) applyPreset();
   });
 })();
