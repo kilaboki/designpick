@@ -79,6 +79,7 @@ assert(plan.designmd.includes("## Motion & Micro-interaction"), "DESIGN.md secti
 assert(plan.designmd.includes("## Do's and Don'ts"), "DESIGN.md ends with do/dont");
 assert(/motion:\n  hover/.test(plan.designmd), "DESIGN.md motion tokens emitted");
 assert(plan.designmd.includes("## Components") && plan.designmd.includes("Lucide"), "DESIGN.md icon mapping");
+fs.mkdirSync(path.join(__dirname, "..", "work"), { recursive: true });
 fs.writeFileSync(path.join(__dirname, "..", "work", "sample-DESIGN.md"), plan.designmd);
 fs.writeFileSync(path.join(__dirname, "..", "work", "sample-plan.md"), plan.md);
 fs.writeFileSync(path.join(__dirname, "..", "work", "sample-plan.tokens.json"), plan.tokens);
