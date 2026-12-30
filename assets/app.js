@@ -43,12 +43,16 @@
       "exp.lint": 'DESIGN.md 导出后可用 <code>npx @google/design.md lint DESIGN.md</code> 自检（该命令走 npm registry 下载，需联网）。',
       "exp.lang": "导出语言 = 当前界面语言；CLI 可用 <code>--lang zh|en|auto</code> 指定。",
       "exp.empty": "尚未选择任何内容 —— 先在上方各分组 tab 里挑：风格 / 动效 / 图标 / 字体 / 配色，选择会自动保存（localStorage），回来接着挑。",
-      "sum.hint": "尚未选择 —— 点卡片看详情，点卡片右上角圆圈选中；组内自动互斥。挑完点右上「导出」拿 DESIGN.md。",
+      "exp.colorSrcStyle": "当前配色来源：风格「$s」自带配色（tokens/色板）", "exp.colorSrcOverride": "当前配色来源：配色方案「$c」覆写了风格「$s」的自带配色", "exp.colorSrcNone": "当前配色来源：未选风格也未选配色，DESIGN.md 将只含动效/图标/字体决策",
+      "sum.hint": "尚未选择 —— 动效卡点预览区进体验窗、点文字区看详情；其他卡点卡片即详情，右上角圆圈选中。挑完点右上「导出」拿 DESIGN.md。",
       "sum.tryPreset": "试试示例组合", "sum.notSelected": "$l 未选", "sum.nItems": "$n 项", "sum.clearAll": "× 清除全部",
+      "sum.colorFollow": "配色 跟随风格 $c", "sum.colorNone": "配色方案 未选", "sum.colorOverride": "配色 覆写为 $c", "sum.clearOverride": "× 清除覆写",
+      "badge.override": "可选覆写",
       "combo.title": "你的项目会长这样", "combo.nSel": "$n 项已选", "combo.live": "实时合成", "combo.motionN": "动效 $n 条",
       "combo.emptyTitle": "组合预览：还没开始",
-      "combo.emptyBody": "先选一个视觉风格（推荐 live 标签的 18 种，可真实渲染），再配图标 / 字体 / 配色 —— 这个区域会实时合成一个可交互的界面样张；动效类选中 hover 后会应用到样张卡片上。",
+      "combo.emptyBody": "先选一个视觉风格（带 live 标签的可真实渲染），再配图标 / 字体 / 配色 —— 这个区域会实时合成一个可交互的界面样张；配色方案是可选覆写，不选则跟随风格自带配色；hover 类动效选中后会应用到样张卡片上。",
       "combo.loadPreset": "载入示例组合",
+      "combo.colorFollow": "配色 跟随风格 $s", "combo.colorOverride": "配色 覆写为 $c（风格色被替换）",
       "combo.foot": "；点导出拿 DESIGN.md / tokens.css 交给 AI 编码智能体。",
       "combo.noteNoCss": "注：该风格为描述型数据（无内联 CSS），样张按中性基座呈现，导出内容不受影响。",
       "combo.noteNoIcon": "注：未选图标系列，导航暂用文字链接。",
@@ -60,6 +64,9 @@
       "mv.hover": "悬停体验", "mv.mousemove": "移动鼠标体验", "mv.scrub": "拖动下方滑条体验",
       "mv.play": "播放", "mv.pause": "暂停", "mv.playPause": "播放 / 暂停", "mv.replay": "重播",
       "mv.rmPaused": "reduced-motion：已暂停", "mv.rmPlayTitle": "播放（系统偏好已暂停自动播放）",
+      "lab.hintHover": "把鼠标移入舞台体验；移出即回弹", "lab.hintMousemove": "在舞台内移动鼠标体验倾斜跟随",
+      "lab.hintScrub": "滚动下方容器，动效随滚动位置联动", "lab.hintReplay": "点「重播」完整体验一次入场",
+      "lab.hintAuto": "自动循环播放，可用下方控制条", "lab.reset": "重置", "lab.esc": "Esc 关闭",
       "toast.preset": "已载入示例组合，可逐个替换", "toast.content": "内容", "toast.copied": "$l已复制",
       "toast.copyFail": "复制失败：请在详情中手动选择复制", "toast.downloaded": "已下载 $f"
     },
@@ -72,11 +79,11 @@
       "tab.style": "Visual style", "tab.motion": "Motion", "tab.icon": "Icons", "tab.typography": "Typography", "tab.color": "Colors",
       "sel.single": "single", "sel.perCat": "one per category", "sel.multi": "multi-select",
       "sec.count": "$n items · $p packs",
-      "desc.style": "157 styles across 3 packs: 18 render live from real CSS, 50 carry palettes & feature notes, 89 deep entries with prompt keywords, CSS recipes and checklists",
-      "desc.motion": "17 GSAP motion presets in 6 categories × Subtle / Standard / Complex tiers; one pick per category, playable right in the panel",
+      "desc.style": "Styles across mounted packs: live ones render for real from scoped CSS; deep entries carry prompt keywords, CSS recipes and checklists",
+      "desc.motion": "17 GSAP motion presets in 6 categories × Subtle / Standard / Complex tiers; one pick per category. Click the preview area of a card to open the full experience window",
       "desc.icon": "12 open-source icon sets with 14 real inline-SVG samples each — offline-safe previews",
       "desc.typography": "74 heading × body font pairings with Google Fonts links and Tailwind configs; rendered with system approximations offline",
-      "desc.color": "192 product-type color systems as semantic tokens (Primary / Background / Accent / …)",
+      "desc.color": "Optional override: by default the plan follows the selected style's own colors. Picking a system here overrides (replaces) the style colors",
       "search.ph": "Search $l (name / keywords)",
       "empty.filter": "No matches — try another keyword, or un-toggle a source chip.",
       "k.complexity": "complexity ", "meta.doPre": "Do: ", "meta.dontPre": " ｜ Don't: ",
@@ -101,12 +108,16 @@
       "exp.lint": 'Lint the result with <code>npx @google/design.md lint DESIGN.md</code> (downloads via npm registry, needs network).',
       "exp.lang": "Export language follows the current UI language; the CLI accepts <code>--lang zh|en|auto</code>.",
       "exp.empty": "Nothing selected yet — pick style / motion / icons / typography / colors in the tabs above. Selections auto-save (localStorage), come back anytime.",
-      "sum.hint": "Nothing selected — click a card for details, click its top-right circle to select; choices stay exclusive within each tab. Use Export (top right) to get DESIGN.md.",
+      "exp.colorSrcStyle": "Color source now: the style \"$s\" carries its own palette", "exp.colorSrcOverride": "Color source now: color system \"$c\" overrides the style \"$s\" palette", "exp.colorSrcNone": "Color source now: neither style nor color selected — DESIGN.md will only cover motion / icon / typography decisions",
+      "sum.hint": "Nothing selected — on motion cards click the preview to open the experience window, the text area for details; other cards open details, the top-right circle selects. Use Export (top right) to get DESIGN.md.",
       "sum.tryPreset": "Try an example combo", "sum.notSelected": "$l: none", "sum.nItems": "$n items", "sum.clearAll": "× Clear all",
+      "sum.colorFollow": "Colors: follow $c", "sum.colorNone": "Colors: none", "sum.colorOverride": "Colors: override $c", "sum.clearOverride": "× Clear override",
+      "badge.override": "optional override",
       "combo.title": "Your product, previewed", "combo.nSel": "$n selected", "combo.live": "live", "combo.motionN": "$n motion presets",
       "combo.emptyTitle": "Combo preview: nothing yet",
-      "combo.emptyBody": "Start with a visual style (the 18 live ones render for real), then add icons / typography / colors — this panel composes an interactive specimen from your picks; a hover motion gets applied to the specimen cards.",
+      "combo.emptyBody": "Start with a visual style (the ones tagged live render for real), then add icons / typography / colors — this panel composes an interactive specimen from your picks. Colors are an optional override: leave the color tab empty and the style palette is kept; a hover motion gets applied to the specimen cards.",
       "combo.loadPreset": "Load example combo",
+      "combo.colorFollow": "Colors follow style $s", "combo.colorOverride": "Colors overridden by $c (style palette replaced)",
       "combo.foot": " — hit Export to hand DESIGN.md / tokens.css to your AI coding agent.",
       "combo.noteNoCss": "Note: descriptive style (no inline CSS) — specimen shows the neutral base; exports are unaffected.",
       "combo.noteNoIcon": "Note: no icon set selected — nav keeps text links.",
@@ -118,6 +129,9 @@
       "mv.hover": "Hover to feel it", "mv.mousemove": "Move the cursor", "mv.scrub": "Drag the slider",
       "mv.play": "Play", "mv.pause": "Pause", "mv.playPause": "Play / pause", "mv.replay": "Replay",
       "mv.rmPaused": "reduced-motion: paused", "mv.rmPlayTitle": "Play (autoplay paused per system preference)",
+      "lab.hintHover": "Hover the stage to feel it; leave to spring back", "lab.hintMousemove": "Move the cursor across the stage",
+      "lab.hintScrub": "Scroll the container — the effect is tied to scroll position", "lab.hintReplay": "Hit Replay to run the entrance once",
+      "lab.hintAuto": "Loops automatically; use the controls below", "lab.reset": "Reset", "lab.esc": "Esc to close",
       "toast.preset": "Example combo loaded — swap any part", "toast.content": "Content", "toast.copied": "$l copied",
       "toast.copyFail": "Copy failed — select and copy manually in the detail panel", "toast.downloaded": "Downloaded $f"
     }
@@ -294,10 +308,10 @@
   /* ---------- motion previews (WAAPI) ---------- */
   const MVB = {
     lift: '<div class="mv-stage"><div class="mv-card" data-t="target"><div class="l" style="width:78%"></div><div class="l s"></div><div class="w"></div></div></div>',
-    tilt: '<div class="mv-stage"><div class="mv-card" data-t="target" style="width:126px"><div class="l" style="width:70%"></div><div class="l s" style="width:48%"></div><div class="w"></div></div></div>',
+    tilt: '<div class="mv-stage"><div class="mv-card mv-tiltcard" data-t="target"><div class="l" style="width:70%"></div><div class="l s" style="width:48%"></div><div class="w"></div></div></div>',
     blocks: n => '<div class="mv-stage"><div class="mv-reveal-wrap mv-blocks">' + Array.from({ length: n }, (_, i) => '<div class="b" data-t="seq">' + (i + 1) + "</div>").join("") + "</div></div>",
     pop: '<div class="mv-stage"><div class="mv-pop">' + "<i data-t='seq'></i>".repeat(9) + "</div></div>",
-    scrub: '<div class="mv-stage"><div class="mv-blocks"><div class="b" data-t="target" style="width:96px"></div></div></div>',
+    scrub: '<div class="mv-stage"><div class="mv-blocks"><div class="b b-scrub" data-t="target"></div></div></div>',
     split: t => '<div class="mv-stage"><div class="mv-split" data-t="root">' + Array.from(t).map(c => '<span class="mk"><i data-t="seq">' + esc(c) + "</i></span>").join("") + "</div></div>",
     route: '<div class="mv-stage"><div class="mv-screens"><div class="mv-screen a"><div class="h"></div><div class="l"></div><div class="l s"></div></div><div class="mv-screen b" data-t="b"><div class="h"></div><div class="l"></div><div class="l s"></div></div></div></div>',
     flip: '<div class="mv-stage"><div class="mv-flip"><div class="g" style="right:0;top:0;width:44px;height:44px"></div><div class="g" style="right:0;bottom:0;width:44px;height:40px"></div><div class="f" data-t="target" style="left:0;top:0;width:88px;height:92px"></div></div></div>',
@@ -311,10 +325,11 @@
       '<div class="slide"><i></i><i></i><i></i></div><div class="slide"><i style="background:var(--dp-surface2)"></i><i></i><i></i></div><div class="slide"><i style="background:var(--dp-accent-soft)"></i><i></i><i></i></div></div></div></div>'
   };
 
-  function buildMotionPV(g, it) {
+  function buildMotionPV(g, it, opts) {
+    const big = !!(opts && opts.big);
     const pv = document.createElement("div");
-    pv.className = "dp-pv dp-mv";
-    pv.setAttribute("data-nodetail", "");
+    pv.className = big ? "dp-mv mv-big" : "dp-pv dp-mv";
+    if (!big) pv.setAttribute("data-nodetail", "");
     const k = it.preview.kind, sp = it.preview.spec || {};
     const html = {
       "card-lift": MVB.lift, "card-tilt": MVB.tilt, "pop-grid": MVB.pop, "scrub-reveal": MVB.scrub,
@@ -346,7 +361,7 @@
     function autoLoop() {
       if (timer) { clearTimeout(timer); clearInterval(timer); timer = 0; }
       if (k === "shimmer") pv.querySelectorAll('[data-t="sk"]').forEach((el, i) => { const a = el.animate([{ backgroundPosition: "200% 0" }, { backgroundPosition: "-200% 0" }], { duration: 1600, delay: i * 120, iterations: Infinity, easing: "linear", fill: "both" }); anims.push(a); });
-      if (k === "dots") pv.querySelectorAll('[data-t="seq"]').forEach((el, i) => { const a = el.animate([{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }, { transform: "translateY(0)" }], { duration: 720, delay: i * 160, iterations: Infinity, easing: cubic(it), fill: "both" }); anims.push(a); });
+      if (k === "dots") pv.querySelectorAll('[data-t="seq"]').forEach((el, i) => { const a = el.animate([{ transform: "translateY(0)" }, { transform: "translateY(" + (big ? -18 : -8) + "px)" }, { transform: "translateY(0)" }], { duration: 720, delay: i * 160, iterations: Infinity, easing: cubic(it), fill: "both" }); anims.push(a); });
       if (k === "route-change") {
         const b = q('[data-t="b"]');
         const step = () => {
@@ -371,11 +386,12 @@
               { transform: "translate(0,0) scale(1)", borderRadius: "6px" }], { duration: 2600, iterations: Infinity, easing: "cubic-bezier(.4,0,.2,1)", delay: 300 });
       }
       if (k === "carousel") {
-        const strip = q('[data-t="strip"]'); let idx = 0;
+        const strip = q('[data-t="strip"]'); const carou = q(".mv-carou"); let idx = 0;
         timer = setInterval(() => {
           if (stopped) return;
           idx = (idx + 1) % 3;
-          strip.animate([{ transform: "translateX(" + (-idx * 150) + "px)" }], { duration: 420, easing: cubic(it), fill: "both" });
+          const sw = (carou && carou.clientWidth) || 150;
+          strip.animate([{ transform: "translateX(" + (-idx * sw) + "px)" }], { duration: 420, easing: cubic(it), fill: "both" });
         }, sp.ms || 2400);
       }
     }
@@ -392,20 +408,31 @@
       if (k === "parallax") pv.querySelectorAll('[data-t="pl"]').forEach((el, i) => { el.style.transform = "translateY(" + ((p - .5) * (40 + i * 26)) + "px)"; });
     }
     if (k === "scrub-reveal" || k === "parallax") {
-      const bar = document.createElement("div");
-      bar.className = "mv-scrub";
-      bar.setAttribute("data-nodetail", "");
-      bar.innerHTML = '<span class="rail"><span class="fill"></span><span class="knob"></span></span>';
-      pv.appendChild(bar);
-      const rail = bar.querySelector(".rail");
-      let sx = 0;
-      const move = e => {
-        if (Math.abs(e.clientX - sx) > 4) dragged = true;
-        const r = rail.getBoundingClientRect();
-        setScrub(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
-      };
-      bar.addEventListener("pointerdown", e => { dragged = false; sx = e.clientX; bar.setPointerCapture(e.pointerId); move(e); });
-      bar.addEventListener("pointermove", e => { if (e.buttons) move(e); });
+      if (big) {
+        const sc = document.createElement("div");
+        sc.className = "mv-scroll";
+        sc.innerHTML = '<div class="mv-scroll-inner"></div>';
+        pv.appendChild(sc);
+        sc.addEventListener("scroll", () => {
+          const m = sc.scrollHeight - sc.clientHeight;
+          setScrub(m > 0 ? sc.scrollTop / m : 1);
+        }, { passive: true });
+      } else {
+        const bar = document.createElement("div");
+        bar.className = "mv-scrub";
+        bar.setAttribute("data-nodetail", "");
+        bar.innerHTML = '<span class="rail"><span class="fill"></span><span class="knob"></span></span>';
+        pv.appendChild(bar);
+        const rail = bar.querySelector(".rail");
+        let sx = 0;
+        const move = e => {
+          if (Math.abs(e.clientX - sx) > 4) dragged = true;
+          const r = rail.getBoundingClientRect();
+          setScrub(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+        };
+        bar.addEventListener("pointerdown", e => { dragged = false; sx = e.clientX; bar.setPointerCapture(e.pointerId); move(e); });
+        bar.addEventListener("pointermove", e => { if (e.buttons) move(e); });
+      }
       setScrub(.35);
     }
     if (k === "card-lift") {
@@ -426,40 +453,53 @@
       pv.addEventListener("mouseleave", () => { t.style.transform = ""; });
     }
 
-    /* controls */
-    const ctl = document.createElement("div"); ctl.className = "dp-mv-ctl";
-    const btn = (title, inner, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dp-mv-btn"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = inner; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); return b; };
-    let playing = false;
-    if (auto) {
-      const b = btn(ui("mv.playPause"), IC.pause, () => {
-        if (playing) { anims.forEach(a => a.pause()); stopped = true; playing = false; b.innerHTML = IC.play; }
+    /* control model shared by the card hover-bar and the lab modal */
+    let playing = false, playBtn = null;
+    const ctl = {
+      kind: auto ? "auto" : it.triggerKind === "replay" ? "replay" : "passive",
+      toggle() {
+        if (playing) { anims.forEach(a => a.pause()); stopped = true; playing = false; }
         else {
           if (k === "carousel" && timer) { clearInterval(timer); timer = 0; }
           anims.forEach(a => { try { a.cancel(); } catch (e) {} });
           anims.length = 0;
-          stopped = false; autoLoop();
-          playing = true; b.innerHTML = IC.pause;
+          stopped = false; autoLoop(); playing = true;
         }
-      });
-      ctl.appendChild(b);
-    }
-    if (it.triggerKind === "replay") {
-      ctl.appendChild(btn(ui("mv.replay"), IC.replay, () => playOnce()));
-      if (k === "reveal" || k === "pop-grid" || k === "split-text") playOnce();
-    }
-    if (ctl.children.length) pv.appendChild(ctl);
-    if (auto) {
-      if (RM.matches) {
+        if (playBtn) playBtn.innerHTML = playing ? IC.pause : IC.play;
+      },
+      reset() {
+        anims.forEach(a => { try { a.cancel(); } catch (e) {} });
+        anims.length = 0;
+        stopped = false;
+        if (auto) autoLoop(); else playOnce();
+        playing = auto && !RM.matches;
+        if (playBtn) playBtn.innerHTML = playing ? IC.pause : IC.play;
+      },
+      replay() { playOnce(); }
+    };
+    pv._ctl = ctl;
+    if (auto && !RM.matches) { autoLoop(); playing = true; }
+    if (it.triggerKind === "replay" && (k === "reveal" || k === "pop-grid" || k === "split-text")) playOnce();
+    if (!big) {
+      const bar = document.createElement("div"); bar.className = "dp-mv-bar";
+      const mkBtn = (title, inner, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dp-mv-btn"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = inner; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); return b; };
+      if (auto) {
+        playBtn = mkBtn(ui("mv.playPause"), playing ? IC.pause : IC.play, () => ctl.toggle());
+        if (RM.matches) playBtn.title = ui("mv.rmPlayTitle");
+        bar.appendChild(playBtn);
+        bar.appendChild(mkBtn(ui("lab.reset"), IC.replay, () => ctl.reset()));
+      }
+      if (ctl.kind === "replay") bar.appendChild(mkBtn(ui("mv.replay"), IC.replay, () => ctl.replay()));
+      if (bar.children.length) pv.appendChild(bar);
+      if (auto && RM.matches) {
         const n = document.createElement("span"); n.className = "mv-note";
         n.style.cssText = "position:absolute;top:8px;left:8px;font-size:10.5px;color:var(--dp-ink3);background:var(--dp-surface);border:1px solid var(--dp-line);border-radius:4px;padding:1px 6px";
         n.textContent = ui("mv.rmPaused");
         pv.appendChild(n);
-        const pb = pv.querySelector(".dp-mv-btn");
-        if (pb) { pb.innerHTML = IC.play; pb.title = ui("mv.rmPlayTitle"); }
-      } else { autoLoop(); playing = true; }
+      }
+      const note = { hover: ui("mv.hover"), mousemove: ui("mv.mousemove"), scrub: ui("mv.scrub") }[it.triggerKind];
+      if (note) { const n = document.createElement("span"); n.className = "mv-note"; n.textContent = note; pv.appendChild(n); }
     }
-    const note = { hover: ui("mv.hover"), mousemove: ui("mv.mousemove"), scrub: ui("mv.scrub") }[it.triggerKind];
-    if (note) { const n = document.createElement("span"); n.className = "mv-note"; n.textContent = note; pv.appendChild(n); }
     pv._stop = function () {
       stopped = true;
       if (timer) { clearInterval(timer); clearTimeout(timer); timer = 0; }
@@ -490,9 +530,15 @@
     card.addEventListener("click", e => {
       if (e.target.closest("button, input, a, label, [data-nodetail]")) return;
       if (dragged) { dragged = false; return; }
+      if (g === "motion" && e.target.closest(".dp-mv")) { openMotionLab(g, it); return; }
       openDrawer(g, it);
     });
-    card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDrawer(g, it); } });
+    card.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (g === "motion") openMotionLab(g, it); else openDrawer(g, it);
+      }
+    });
     const entry = { g, it, el: card, hay: hay(it) };
     const mv = card.querySelector(".dp-mv");
     if (mv) entry._stop = () => mv._stop && mv._stop();
@@ -566,6 +612,7 @@
       '<div class="dp-sec-head"><h2 class="dp-sec-title">' + esc(tabLabel(def)) + "</h2>" +
       '<span class="dp-badge dp-badge-accent">' + esc(ui(SELECT_LABEL[def.select] || "sel.single")) + "</span>" +
       '<span class="dp-badge">' + esc(fmt("sec.count", { n: items.length, p: def.packs.length })) + "</span>" +
+      (gname === "color" ? '<span class="dp-badge dp-badge-accent">' + esc(ui("badge.override")) + "</span>" : "") +
       '<span class="dp-sec-desc">' + esc(secDesc(def)) + "</span></div>" +
       '<div class="dp-sec-tools"><input class="dp-search" type="search" placeholder="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '" aria-label="' + esc(fmt("search.ph", { l: tabLabel(def) })) + '">' +
       Object.keys(byPack).map(pid => '<button type="button" class="dp-packchip" data-pack="' + esc(pid) + '" aria-pressed="false"><b>' + esc(packShort(pid)) + "</b> · " + byPack[pid] + "</button>").join("") +
@@ -684,17 +731,22 @@
     for (const grp of groups) {
       const gname = grp.def.name;
       const s = DP.getSelected(gname);
+      const label = tabLabel(grp.def);
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "dp-chip";
-      const label = tabLabel(grp.def);
-      if (!s || (s && !Object.keys(s).length)) {
+      if (gname === "color" && !s) {
+        chip.classList.add("dp-chip-empty");
+        const st = DP.getSelected("style");
+        chip.textContent = st ? fmt("sum.colorFollow", { c: z(st, "name") }) : ui("sum.colorNone");
+      } else if (!s || (s && !Object.keys(s).length)) {
         chip.classList.add("dp-chip-empty");
         chip.textContent = fmt("sum.notSelected", { l: label });
       } else if (grp.def.select === "single-per-category") {
         chip.innerHTML = '<span class="dp-chip-g">' + esc(label) + "</span>" + esc(fmt("sum.nItems", { n: Object.keys(s).length }));
       } else {
-        chip.innerHTML = IC.check + '<span class="dp-chip-g">' + esc(label) + "</span>" + esc(z(s, "name"));
+        chip.innerHTML = IC.check + '<span class="dp-chip-g">' + esc(label) + "</span>" +
+          esc(gname === "color" ? fmt("sum.colorOverride", { c: z(s, "name") }) : z(s, "name"));
       }
       chip.addEventListener("click", () => {
         if (current !== gname) { location.hash = "#/" + gname; showTab(gname); }
@@ -706,6 +758,13 @@
         });
       });
       bar.appendChild(chip);
+      if (gname === "color" && s) {
+        const x = document.createElement("button");
+        x.type = "button"; x.className = "dp-chip dp-chip-empty"; x.textContent = "×";
+        x.title = ui("sum.clearOverride"); x.setAttribute("aria-label", ui("sum.clearOverride"));
+        x.addEventListener("click", () => DP.choose("color", s.id));
+        bar.appendChild(x);
+      }
     }
     const clr = document.createElement("button");
     clr.type = "button"; clr.className = "dp-chip dp-chip-empty"; clr.textContent = ui("sum.clearAll");
@@ -822,13 +881,52 @@
     veil.addEventListener("click", () => modal && modal.close());
     root.querySelector("[data-choose]").addEventListener("click", () => { DP.choose(g, it.id); syncBtn(); });
     root.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => copyText(b.parentElement.querySelector("code").textContent, ui("toast.content"))));
-    requestAnimationFrame(() => { veil.classList.add("on"); drawer.classList.add("on"); });
+    requestAnimationFrame(() => { if (modal && modal.root === root) { veil.classList.add("on"); drawer.classList.add("on"); } });
     document.body.style.overflow = "hidden";
     drawer.querySelector("[data-close]").focus();
   }
   function closeDrawer() { if (modal && modal.kind === "drawer") modal.close(); }
 
+  /* ---------- motion experience window (lab) ---------- */
+  function openMotionLab(g, it) {
+    closeDrawer();
+    const prev = document.activeElement;
+    const wrap = document.createElement("div");
+    wrap.innerHTML = '<div class="dp-veil" data-close></div>' +
+      '<div class="dp-modal dp-lab" role="dialog" aria-modal="true" aria-labelledby="dp-lab-title">' +
+      '<div class="dp-modal-head"><div style="min-width:0"><h3 class="dp-modal-title" id="dp-lab-title">' + esc(z(it, "name")) + '</h3><div class="dp-drawer-sub">' + esc(it.trigger + " · " + it.duration + " · " + it.easing + (it.cubic ? "（" + it.cubic + "）" : "")) + "</div></div>" +
+      '<button type="button" class="dp-btn dp-btn-sm" data-pick style="margin-left:auto;flex:none"></button>' +
+      '<button type="button" class="dp-x" data-close aria-label="' + esc(ui("btn.close")) + '">' + IC.x + "</button></div>" +
+      '<div class="dp-lab-body"><div class="dp-lab-stage" id="dp-lab-stage"></div></div>' +
+      '<div class="dp-lab-foot"><span class="dp-lab-hint" id="dp-lab-hint"></span><span class="dp-lab-ctl" id="dp-lab-ctl"></span></div></div>';
+    document.body.appendChild(wrap);
+    const lab = wrap.querySelector(".dp-lab");
+    const stage = wrap.querySelector("#dp-lab-stage");
+    const pv = buildMotionPV(g, it, { big: true });
+    stage.appendChild(pv);
+    modal = { root: wrap, kind: "lab", close: () => { pv._stop(); wrap.querySelector(".dp-veil").classList.remove("on"); lab.classList.remove("on"); setTimeout(() => wrap.remove(), 220); document.body.style.overflow = ""; if (prev && prev.focus) prev.focus(); modal = null; }, focusEl: lab };
+    const hintKey = { hover: "lab.hintHover", mousemove: "lab.hintMousemove", scrub: "lab.hintScrub", replay: "lab.hintReplay", auto: "lab.hintAuto" }[it.triggerKind];
+    wrap.querySelector("#dp-lab-hint").textContent = (hintKey ? ui(hintKey) : "") + " · " + ui("lab.esc");
+    const ctlBox = wrap.querySelector("#dp-lab-ctl");
+    const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dp-btn dp-btn-sm"; b.textContent = label; b.addEventListener("click", fn); return b; };
+    if (pv._ctl.kind === "auto") { ctlBox.appendChild(mk(ui("mv.playPause"), () => pv._ctl.toggle())); ctlBox.appendChild(mk(ui("lab.reset"), () => pv._ctl.reset())); }
+    if (pv._ctl.kind === "replay") ctlBox.appendChild(mk(ui("mv.replay"), () => pv._ctl.replay()));
+    const pick = wrap.querySelector("[data-pick]");
+    const syncPick = () => { pick.textContent = selectedIds(g).has(it.id) ? ui("btn.unchoose") : fmt("btn.chooseCat", { c: z(it, "category") }); };
+    syncPick();
+    pick.addEventListener("click", () => { DP.choose(g, it.id); syncPick(); });
+    wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal && modal.close()));
+    requestAnimationFrame(() => { if (modal && modal.root === wrap) { wrap.querySelector(".dp-veil").classList.add("on"); lab.classList.add("on"); } });
+    document.body.style.overflow = "hidden";
+    lab.querySelector("[data-close]").focus();
+  }
+
   /* ---------- export dialog ---------- */
+  function colorSrcLine() {
+    const st = DP.getSelected("style"), co = DP.getSelected("color");
+    return co ? fmt("exp.colorSrcOverride", { s: st ? z(st, "name") : "-", c: z(co, "name") })
+      : st ? fmt("exp.colorSrcStyle", { s: z(st, "name") }) : ui("exp.colorSrcNone");
+  }
   function openExport() {
     closeDrawer();
     const prev = document.activeElement;
@@ -842,7 +940,7 @@
     wrap.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => modal && modal.close()));
     syncExportModal(wrap);
     const veil = wrap.querySelector(".dp-veil");
-    requestAnimationFrame(() => { veil.classList.add("on"); wrap.querySelector(".dp-modal").classList.add("on"); });
+    requestAnimationFrame(() => { if (modal && modal.root === wrap) { veil.classList.add("on"); wrap.querySelector(".dp-modal").classList.add("on"); } });
     document.body.style.overflow = "hidden";
     wrap.querySelector(".dp-modal [data-close]").focus();
   }
@@ -856,6 +954,7 @@
          '<div class="dp-exp-row"><div><div class="dp-exp-name">tokens.json</div><div class="dp-exp-desc">' + esc(ui("exp.tokens")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="tokens">' + esc(ui("exp.download")) + "</button></div>",
          '<div class="dp-exp-row"><div><div class="dp-exp-name">tokens.css</div><div class="dp-exp-desc">' + esc(ui("exp.css")) + '</div></div><button type="button" class="dp-btn dp-btn-sm" data-dl="css">' + esc(ui("exp.download")) + "</button></div>",
          '<div style="display:flex;gap:8px;margin-top:2px"><button type="button" class="dp-btn dp-btn-sm" data-copymd>' + esc(ui("exp.copymd")) + "</button></div>",
+         '<div class="dp-modal-note">' + esc(colorSrcLine()) + "</div>",
          '<div class="dp-modal-note">' + ui("exp.lint") + "</div>",
          '<div class="dp-modal-note">' + ui("exp.lang") + "</div>"]
         .join("")
@@ -892,8 +991,10 @@
     if (mo.length) parts.push(fmt("combo.motionN", { n: mo.length }));
     if (ic) parts.push(ui("tab.icon") + " " + z(ic, "name"));
     if (ty) parts.push(ui("tab.typography") + " " + ty.headingFont + " + " + ty.bodyFont);
-    if (co) parts.push(ui("tab.color") + " " + z(co, "name"));
-    const head = '<div class="dp-side-head"><span class="dp-side-title">' + esc(ui("combo.title")) + '</span><span class="dp-badge" style="margin-left:auto">' + esc(parts.length ? fmt("combo.nSel", { n: parts.length }) : ui("combo.live")) + "</span></div>";
+    if (co) parts.push(fmt("combo.colorOverride", { c: z(co, "name") }));
+    else if (st) parts.push(fmt("combo.colorFollow", { s: z(st, "name") }));
+    const nSel = (st ? 1 : 0) + mo.length + (ic ? 1 : 0) + (ty ? 1 : 0) + (co ? 1 : 0);
+    const head = '<div class="dp-side-head"><span class="dp-side-title">' + esc(ui("combo.title")) + '</span><span class="dp-badge" style="margin-left:auto">' + esc(nSel ? fmt("combo.nSel", { n: nSel }) : ui("combo.live")) + "</span></div>";
     if (!parts.length) {
       side.innerHTML = '<div class="dp-side-card">' + head + '<div class="dp-side-body"><div class="dp-combo-empty"><b style="color:var(--dp-ink)">' + esc(ui("combo.emptyTitle")) + "</b><span>" + esc(ui("combo.emptyBody")) + '</span><button type="button" class="dp-btn dp-btn-sm" id="dp-combo-preset" style="justify-self:start">' + esc(ui("combo.loadPreset")) + "</button></div></div></div>";
       const b = $("#dp-combo-preset");
@@ -906,6 +1007,7 @@
     let html = head + '<div class="dp-side-body"><div class="dp-mini" id="dp-combo-demo" data-autoh style="height:auto"></div>';
     if (ic) html += '<div class="dp-combo-icons">' + comboIcons(ic) + "<span>" + esc(z(ic, "name")) + "</span></div>";
     html += '<div class="dp-combo-note">' + parts.map(esc).join(" ＋ ") + esc(ui("combo.foot"));
+    if (co) html += ' <button type="button" class="dp-btn dp-btn-ghost dp-btn-sm" id="dp-combo-clearx" style="padding:0 6px">' + esc("× " + ui("sum.clearOverride")) + "</button>";
     if (!live && st) html += "<br>" + esc(ui("combo.noteNoCss"));
     if (!ic) html += "<br>" + esc(ui("combo.noteNoIcon"));
     if (!mo.some(m => m.preview && (m.preview.kind === "card-lift" || m.preview.kind === "card-tilt"))) html += "<br>" + esc(ui("combo.noteNoHover"));
@@ -926,6 +1028,8 @@
       if (fontKind(ty.headingFont, "heading", ty.category) === "disp") { if (hd) hd.style.letterSpacing = "-.03em"; if (sv) sv.style.letterSpacing = "-.03em"; }
     }
     registerScale(host, el, 900);
+    const cx = body.querySelector("#dp-combo-clearx");
+    if (cx) cx.addEventListener("click", () => DP.choose("color", co.id));
     const hov = mo.find(m => m.preview && (m.preview.kind === "card-lift" || m.preview.kind === "card-tilt"));
     if (hov) applyComboHover(el, hov);
     if (RM.matches) {
@@ -1009,6 +1113,7 @@
     updateSelectionUI();
     if (drawerCtx) openDrawer(drawerCtx.g, drawerCtx.it);
     else if (modal && modal.kind === "export") { modal.root.querySelector(".dp-modal-title").textContent = ui("exp.title"); syncExportModal(modal.root); }
+    else if (modal && modal.kind === "lab") modal.close();
   }
 
   /* ---------- global keys / links ---------- */
