@@ -88,7 +88,8 @@
       return v ? item(g, v) : null;
     }
     const out = {};
-    if (v && typeof v === "object") Object.keys(v).forEach(c => { const it = item(g, v[c]); if (it) out[c] = it; });
+    // re-bucket by the item's CURRENT category: persisted keys may predate a taxonomy remap
+    if (v && typeof v === "object") Object.keys(v).forEach(c => { const it = item(g, v[c]); if (it) out[it.category || "default"] = it; });
     return out;
   }
 
@@ -102,6 +103,7 @@
     } else if (mode === "single-per-category") {
       const cat = it.category || "default";
       const cur = sel[g] || (sel[g] = {});
+      Object.keys(cur).forEach(k => { const it = item(g, cur[k]); if (it && (it.category || "default") === cat && k !== cat) delete cur[k]; });
       cur[cat] = cur[cat] === itemId ? null : itemId;
       if (!cur[cat]) delete cur[cat];
       if (!Object.keys(cur).length) delete sel[g];
@@ -114,6 +116,7 @@
   }
 
   function clear() { sel = {}; fire(); }
+  function reload() { defaultsFromState(); fire(); }
   function setLang(l) {
     if (l === "zh" || l === "en") { lang = l; try { localStorage.setItem(LS_LANG, l); } catch (e) {} }
     else { lang = detectLang(); try { localStorage.removeItem(LS_LANG); } catch (e) {} }
@@ -562,6 +565,6 @@
   }
 
   defaultsFromState();
-  window.DP = { registerPack, registerDimensions, dims: () => [...dims.entries()], load, groups, items, item, getSelected, choose, clear, hasSelection, subscribe, exportPlan, download, setLang, getLang, LS_KEY };
+  window.DP = { registerPack, registerDimensions, dims: () => [...dims.entries()], load, groups, items, item, getSelected, choose, clear, reload, hasSelection, subscribe, exportPlan, download, setLang, getLang, LS_KEY };
   if (typeof globalThis !== "undefined") globalThis.DP = window.DP; // node/test contexts
 })();

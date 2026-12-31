@@ -98,6 +98,13 @@ assert(plan.designmd.includes("upstream: https://github.com/buracules/ui-styles"
 assert(plan.designmd.includes("### 弹层与展开") || plan.designmd.includes("### Overlay"), "empty motion category rendered from taxonomy");
 assert(/motion:\n  hover/.test(plan.designmd), "DESIGN.md motion tokens emitted");
 assert(plan.designmd.includes("## Components") && plan.designmd.includes("Lucide"), "DESIGN.md icon mapping");
+// taxonomy-remap residue: stale bucket keys must collapse to one pick per current category
+store[DP.LS_KEY] = JSON.stringify({ motion: { "Hover Micro-interaction": "m-hover-lift", "Loading / Skeleton": "m-skeleton-shimmer", loading: "m-dots-bounce" } });
+DP.reload();
+const rs = DP.getSelected("motion");
+assert(Object.keys(rs).length === 2 && rs["loading-async"].id === "m-dots-bounce", "stale keys re-bucketed, last write wins per category");
+DP.clear();
+
 // v2: dimension registry + taxonomy + single-file export
 assert(DP.dims().length >= 15, "15+ dimensions registered (reserved included)");
 const mg = DP.groups().find(x => x.name === "motion");
