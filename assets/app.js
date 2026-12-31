@@ -388,6 +388,7 @@
       "</div></div>",
     shimmer: '<div class="mv-stage"><div class="mv-sk"><i data-t="sk"></i><i data-t="sk"></i><i data-t="sk"></i></div></div>',
     dots: n => '<div class="mv-stage"><div class="mv-dots">' + "<i data-t='seq'></i>".repeat(n) + "</div></div>",
+    flipList: n => '<div class="mv-stage"><div class="mv-flip-list">' + Array.from({ length: n }, (_, i) => '<i class="fl" data-t="fl">' + (i + 1) + "</i>").join("") + "</div></div>",
     progress: '<div class="mv-stage"><div class="mv-prog"><div class="mv-prog-bar"><i data-t="fill"></i></div><span class="mv-prog-pct" data-t="pct">0%</span></div></div>',
     carouFade: '<div class="mv-stage"><div class="mv-fade"><i class="fs" data-t="fs"></i><i class="fs" data-t="fs"></i><i class="fs" data-t="fs"></i><span class="fd" data-t="fd"><b class="on"></b><b></b><b></b></span></div></div>',
     carouCover: '<div class="mv-stage"><div class="mv-cover"><i class="cc" data-t="cc"></i><i class="cc" data-t="cc"></i><i class="cc" data-t="cc"></i></div></div>',
@@ -403,7 +404,7 @@
     const k = it.preview.kind, sp = it.preview.spec || {};
     const html = {
       "card-lift": MVB.lift, "card-tilt": MVB.tilt, "pop-grid": MVB.pop, "scrub-reveal": MVB.scrub,
-      "route-change": MVB.route, "flip-morph": MVB.flip, shimmer: MVB.shimmer, progress: MVB.progress,
+      "route-change": MVB.route, "flip-morph": MVB.flip, shimmer: MVB.shimmer, progress: MVB.progress, "flip-list": MVB.flipList(sp.n || 5),
       carousel: sp.mode === "fade" ? MVB.carouFade : sp.mode === "coverflow" ? MVB.carouCover : MVB.carousel
     }[k] || ({
       reveal: () => MVB.blocks(sp.n || 3), "split-text": () => MVB.split(sp.text || "MOTION"),
@@ -424,11 +425,26 @@
     function playOnce() {
       anims.length = 0;
       const seqEls = pv.querySelectorAll('[data-t="seq"]');
-      if (RM.matches) { seqEls.forEach(el => { el.style.opacity = "1"; el.style.transform = "none"; }); return; }
+      if (RM.matches) { seqEls.forEach(el => { el.style.opacity = "1"; el.style.transform = "none"; }); if (k === "flip-list") flipRun(); return; }
       if (k === "reveal") staggerSeq('[data-t="seq"]', () => [{ opacity: 0, transform: "translateY(" + (sp.ty || 20) + "px)" }, { opacity: 1, transform: "none" }]);
       if (k === "pop-grid") staggerSeq('[data-t="seq"]', () => [{ opacity: 0, transform: "scale(" + (sp.scale || .9) + ") translateY(" + (sp.ty || 12) + "px)" }, { opacity: 1, transform: "none" }]);
       if (k === "split-text") staggerSeq('[data-t="seq"]', () => [{ transform: "translateY(105%)" }, { transform: "none" }], sp.stagger || 25);
       if (k === "dots") staggerSeq('[data-t="seq"]', () => [{ transform: "translateY(0)" }, { transform: "translateY(-8px)" }, { transform: "translateY(0)" }], 150);
+      if (k === "flip-list") flipRun();
+    }
+    function flipRun() {
+      const host = pv.querySelector(".mv-flip-list");
+      const els = [...host.children];
+      const first = new Map(els.map(el => [el, el.getBoundingClientRect()]));
+      const shuffled = els.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+      shuffled.forEach(el => host.appendChild(el));
+      if (RM.matches) return;
+      els.forEach(el => {
+        const f = first.get(el), l = el.getBoundingClientRect();
+        const dx = f.left - l.left, dy = f.top - l.top;
+        if (dx || dy) A(el, [{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }], { duration: dur(it), easing: cubic(it) });
+      });
     }
     function autoLoop() {
       if (timer) { clearTimeout(timer); clearInterval(timer); timer = 0; }
@@ -596,7 +612,7 @@
       if (f) { f.style.transform = "scaleX(1)"; pv.querySelector('[data-t="pct"]').textContent = "100%"; }
     }
     if (auto && !RM.matches) { autoLoop(); playing = true; }
-    if (it.triggerKind === "replay" && (k === "reveal" || k === "pop-grid" || k === "split-text")) playOnce();
+    if (it.triggerKind === "replay" && (k === "reveal" || k === "pop-grid" || k === "split-text" || k === "flip-list")) playOnce();
     if (!big) {
       const bar = document.createElement("div"); bar.className = "dp-mv-bar";
       const mkBtn = (title, inner, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "dp-mv-btn"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = inner; b.addEventListener("click", e => { e.stopPropagation(); fn(); }); return b; };
