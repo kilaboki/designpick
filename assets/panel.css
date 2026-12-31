@@ -294,6 +294,20 @@ input { font: inherit; color: inherit; }
 .mv-carou .slide i:first-child { height: 44px; border-radius: var(--dp-r1); }
 .mv-carou .slide:nth-child(1) i:first-child { background: var(--dp-accent-soft); }
 .mv-reveal-wrap { display: flex; gap: 10px; padding-bottom: 16px; }
+.mv-prog { width: 158px; display: grid; gap: 8px; }
+.mv-prog-bar { height: 10px; border-radius: 99px; background: var(--dp-line); overflow: hidden; }
+.mv-prog-bar i { display: block; height: 100%; width: 100%; border-radius: 99px; background: var(--dp-accent); transform-origin: left center; transform: scaleX(0); }
+.mv-prog-pct { font: 600 12px/1 var(--dp-mono); color: var(--dp-ink2); text-align: right; }
+.mv-fade { position: relative; width: 150px; height: 88px; border-radius: var(--dp-r2); border: 1px solid var(--dp-line); background: var(--dp-surface); overflow: hidden; }
+.mv-fade .fs { position: absolute; inset: 10px 10px 22px; border-radius: var(--dp-r1); background: var(--dp-surface2); opacity: 0; }
+.mv-fade .fs:nth-child(2) { background: var(--dp-accent-soft); }
+.mv-fade .fs:nth-child(3) { background: var(--dp-surface2); }
+.mv-fade .fd { position: absolute; bottom: 7px; left: 0; right: 0; display: flex; gap: 5px; justify-content: center; }
+.mv-fade .fd b { width: 5px; height: 5px; border-radius: 50%; background: var(--dp-line2); }
+.mv-fade .fd b.on { background: var(--dp-accent); }
+.mv-cover { position: relative; width: 176px; height: 96px; perspective: 500px; }
+.mv-cover .cc { position: absolute; left: 50%; top: 10px; width: 84px; height: 76px; margin-left: -42px; border-radius: var(--dp-r1); background: var(--dp-surface); border: 1px solid var(--dp-line); box-shadow: 0 2px 8px rgba(20,19,18,.08); }
+.mv-cover .cc:nth-child(2) { background: var(--dp-accent-soft); }
 
 /* ---------- 动效体验窗（lab） ---------- */
 .dp-lab { width: min(80vw, 1080px); height: min(76vh, 760px); display: flex; flex-direction: column; transform: translate(-50%, calc(-50% + 10px)); }
@@ -322,6 +336,12 @@ input { font: inherit; color: inherit; }
 .mv-big .mv-sk i { height: 16px; }
 .mv-big .mv-dots i { width: 22px; height: 22px; }
 .mv-big .mv-carou { width: 320px; height: 180px; }
+.mv-big .mv-prog { width: 340px; }
+.mv-big .mv-prog-bar { height: 16px; }
+.mv-big .mv-prog-pct { font-size: 16px; }
+.mv-big .mv-fade { width: 320px; height: 180px; }
+.mv-big .mv-cover { width: 380px; height: 190px; }
+.mv-big .mv-cover .cc { width: 180px; height: 160px; margin-left: -90px; top: 15px; }
 .mv-big .mv-carou .slide { width: 320px; padding: 20px; gap: 12px; }
 .mv-big .mv-carou .slide i { height: 16px; }
 .mv-big .mv-carou .slide i:first-child { height: 92px; }

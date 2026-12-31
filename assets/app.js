@@ -388,6 +388,9 @@
       "</div></div>",
     shimmer: '<div class="mv-stage"><div class="mv-sk"><i data-t="sk"></i><i data-t="sk"></i><i data-t="sk"></i></div></div>',
     dots: n => '<div class="mv-stage"><div class="mv-dots">' + "<i data-t='seq'></i>".repeat(n) + "</div></div>",
+    progress: '<div class="mv-stage"><div class="mv-prog"><div class="mv-prog-bar"><i data-t="fill"></i></div><span class="mv-prog-pct" data-t="pct">0%</span></div></div>',
+    carouFade: '<div class="mv-stage"><div class="mv-fade"><i class="fs" data-t="fs"></i><i class="fs" data-t="fs"></i><i class="fs" data-t="fs"></i><span class="fd" data-t="fd"><b class="on"></b><b></b><b></b></span></div></div>',
+    carouCover: '<div class="mv-stage"><div class="mv-cover"><i class="cc" data-t="cc"></i><i class="cc" data-t="cc"></i><i class="cc" data-t="cc"></i></div></div>',
     carousel: '<div class="mv-stage"><div class="mv-carou"><div class="strip" data-t="strip">' +
       '<div class="slide"><i></i><i></i><i></i></div><div class="slide"><i style="background:var(--dp-surface2)"></i><i></i><i></i></div><div class="slide"><i style="background:var(--dp-accent-soft)"></i><i></i><i></i></div></div></div></div>'
   };
@@ -400,7 +403,8 @@
     const k = it.preview.kind, sp = it.preview.spec || {};
     const html = {
       "card-lift": MVB.lift, "card-tilt": MVB.tilt, "pop-grid": MVB.pop, "scrub-reveal": MVB.scrub,
-      "route-change": MVB.route, "flip-morph": MVB.flip, shimmer: MVB.shimmer, carousel: MVB.carousel
+      "route-change": MVB.route, "flip-morph": MVB.flip, shimmer: MVB.shimmer, progress: MVB.progress,
+      carousel: sp.mode === "fade" ? MVB.carouFade : sp.mode === "coverflow" ? MVB.carouCover : MVB.carousel
     }[k] || ({
       reveal: () => MVB.blocks(sp.n || 3), "split-text": () => MVB.split(sp.text || "MOTION"),
       parallax: () => MVB.para(sp.layers || 1), dots: () => MVB.dots(sp.n || 3)
@@ -409,7 +413,8 @@
     const q = s => pv.querySelector(s);
     const anims = [];
     const scrubKind = k === "scrub-reveal" || k === "parallax";
-    const auto = it.triggerKind === "auto" || scrubKind;
+    const extraStop = [];
+    const auto = it.triggerKind === "auto" || scrubKind || k === "progress";
     let stopped = false, timer = 0;
     const A = (el, kf, opt) => { const a = el.animate(kf, Object.assign({ fill: "forwards", easing: cubic(it), duration: dur(it) }, opt)); anims.push(a); return a; };
 
@@ -438,9 +443,60 @@
           raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
-        const stopRaf = () => { cancelAnimationFrame(raf); };
-        const prevStop = pv._stop;
-        pv._stop = () => { stopRaf(); prevStop(); };
+        extraStop.push(() => cancelAnimationFrame(raf));
+        return;
+      }
+      if (k === "progress") {
+        const fill = q('[data-t="fill"]'), pct = q('[data-t="pct"]');
+        const stages = sp.stages || [30, 70, 100];
+        const seg = Math.max(260, dur(it) * .8), hold = 900, CY = stages.length * seg + hold;
+        let t0 = 0, raf = 0;
+        const setP = v => { fill.style.transform = "scaleX(" + (v / 100) + ")"; pct.textContent = Math.round(v) + "%"; };
+        const tick = t => {
+          if (stopped) return;
+          if (!t0) t0 = t;
+          const el = (t - t0) % CY;
+          let v;
+          if (el >= stages.length * seg) v = 100;
+          else {
+            const i = Math.floor(el / seg), frac = Math.min(1, (el % seg) / (seg * .7));
+            const from = i ? stages[i - 1] : 0;
+            v = from + (stages[i] - from) * frac;
+          }
+          setP(v);
+          raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        extraStop.push(() => cancelAnimationFrame(raf));
+        return;
+      }
+      if (k === "carousel" && sp.mode === "fade") {
+        const slides = pv.querySelectorAll('[data-t="fs"]'), dots = pv.querySelectorAll('[data-t="fd"] b');
+        let idx = 0;
+        timer = setInterval(() => {
+          if (stopped) return;
+          idx = (idx + 1) % slides.length;
+          slides.forEach((el, i) => el.animate([{ opacity: i === idx ? 0 : 1 }, { opacity: i === idx ? 1 : 0 }], { duration: dur(it), easing: "ease-in-out", fill: "forwards" }));
+          dots.forEach((d, i) => d.classList.toggle("on", i === idx));
+        }, sp.ms || 2600);
+        slides[0].style.opacity = "1";
+        return;
+      }
+      if (k === "carousel" && sp.mode === "coverflow") {
+        const cards = [...pv.querySelectorAll('[data-t="cc"]')];
+        const shift = Math.round((pv.querySelector(".mv-cover").clientWidth || 176) * .32);
+        const pose = (el, pos) => {
+          const t = pos === 0 ? "translateX(0) rotateY(0deg) scale(1)" : pos === 1 ? "translateX(" + shift + "px) rotateY(-18deg) scale(.88)" : "translateX(-" + shift + "px) rotateY(18deg) scale(.88)";
+          el.style.zIndex = pos === 0 ? "2" : "1";
+          el.animate([{ transform: t }], { duration: dur(it), easing: cubic(it), fill: "forwards" });
+        };
+        let step = 0;
+        cards.forEach((el, i) => pose(el, i));
+        timer = setInterval(() => {
+          if (stopped) return;
+          step = (step + 1) % 3;
+          cards.forEach((el, i) => pose(el, (i - step + 3) % 3));
+        }, sp.ms || 3000);
         return;
       }
       if (k === "shimmer") pv.querySelectorAll('[data-t="sk"]').forEach((el, i) => { const a = el.animate([{ backgroundPosition: "200% 0" }, { backgroundPosition: "-200% 0" }], { duration: 1600, delay: i * 120, iterations: Infinity, easing: "linear", fill: "both" }); anims.push(a); });
@@ -535,6 +591,10 @@
       playing() { return playing; }
     };
     pv._ctl = ctl;
+    if (auto && k === "progress" && RM.matches) {
+      const f = pv.querySelector('[data-t="fill"]');
+      if (f) { f.style.transform = "scaleX(1)"; pv.querySelector('[data-t="pct"]').textContent = "100%"; }
+    }
     if (auto && !RM.matches) { autoLoop(); playing = true; }
     if (it.triggerKind === "replay" && (k === "reveal" || k === "pop-grid" || k === "split-text")) playOnce();
     if (!big) {
@@ -560,6 +620,7 @@
     pv._stop = function () {
       stopped = true;
       if (timer) { clearInterval(timer); clearTimeout(timer); timer = 0; }
+      extraStop.forEach(f => f());
       anims.forEach(a => { try { a.cancel(); } catch (e) {} });
       anims.length = 0;
     };
@@ -804,6 +865,7 @@
       if (!on) grp.cards.forEach(c => c._stop && c._stop());
     }
     rebuildGrid(groups.find(x => x.def.name === gname));
+    updateSelectionUI();
     document.querySelectorAll(".dp-tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.g === gname)));
     window.scrollTo(0, 0);
   }
